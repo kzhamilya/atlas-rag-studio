@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# evaluation caches (embeddings / cross-encoder scores) and temporary eval indices
+eval/.cache/
+data/.eval_*.tmp.json
+data/.in-memory.json
+eval/results/ui-latest.json

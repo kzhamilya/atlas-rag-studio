@@ -1,0 +1,659 @@
+[
+  {
+    "id": "RB-001",
+    "title": "Checkout API HTTP 503 Circuit Breaker & Redis Pool Exhaustion",
+    "service": "checkout-api",
+    "severity": "SEV-1",
+    "owner": "Payments Core (@checkout-oncall · #inc-checkout-warroom)",
+    "tags": [
+      "redis",
+      "503",
+      "circuit-breaker",
+      "ERR-CHK-5039",
+      "kubernetes"
+    ],
+    "lastUpdated": "2026-10-14",
+    "content": "## Symptom\nAlert `Checkout5xxSpike` fires when HTTP 503 rate exceeds 4.2% over a 90-second rolling window, accompanied by application log code `ERR-CHK-5039: RedisConnectionPoolTimeout`.\n\n## Immediate Triage\n1. Check active pod restarts and Redis connection saturation in namespace `prod-checkout`:\n`kubectl -n prod-checkout logs -l app=checkout-api --tail=150 | grep ERR-CHK-5039`\n2. Inspect the Redis Enterprise cluster `redis-chk-prod-01` client count (`INFO clients`). Normal baseline is 420–650 connected clients; anything above 1,850 indicates leaked connections or a stalled Lua rate-limit script.\n\n## Mitigation & Rollback\n- If a recent deployment occurred within the last 45 minutes, execute immediate ArgoCD rollback:\n`argocd app rollback checkout-api-prod --revision $(argocd app history checkout-api-prod -o id | tail -n 2 | head -n 1)`\n- Force-reset idle Redis connections older than 120 seconds using the internal maintenance utility:\n`kubectl -n prod-checkout exec deploy/checkout-api -- node scripts/flush-idle-redis.js --max-idle=120`\n- Escalate to `#inc-checkout-warroom` and page `@checkout-oncall` if error rate remains above 1.5% for 5 minutes after mitigation."
+  },
+  {
+    "id": "RB-002",
+    "title": "Aurora PostgreSQL Primary Failover & Read-Replica Lag Mitigation",
+    "service": "aurora-postgres",
+    "severity": "SEV-1",
+    "owner": "Data Platform (@dba-oncall · #data-incidents)",
+    "tags": [
+      "postgresql",
+      "aurora",
+      "replication-lag",
+      "pgbouncer",
+      "ERR-DB-4001"
+    ],
+    "lastUpdated": "2026-09-28",
+    "content": "## Symptom\nServices report stale reads or `ERR-DB-4001: ReadReplicaLagExceeded` when replica lag on cluster `pg-atlas-prod-01` crosses the internal SLA threshold of 1,800 ms for more than 2 minutes.\n\n## Diagnostic Queries\nConnect via bastion host to `pg-atlas-prod-01.internal:5432` and run:\n```sql\nSELECT client_addr, state, sent_lsn, write_lsn, replay_lsn,\n       EXTRACT(EPOCH FROM (now() - backend_start)) AS age_sec\nFROM pg_stat_replication;\n```\nCheck for long-running analytical queries blocking vacuum or WAL replay:\n```sql\nSELECT pid, now() - query_start AS duration, state, left(query, 120)\nFROM pg_stat_activity\nWHERE state <> 'idle' AND now() - query_start > interval '30 seconds'\nORDER BY duration DESC;\n```\n\n## Mitigation\n1. Terminate offending ad-hoc analytics queries exceeding 120 seconds using `SELECT pg_terminate_backend(<pid>);` (only for `reporting_ro` role; never terminate `ledger_writer`).\n2. Temporarily route checkout read traffic to the writer endpoint by flipping feature flag `db.route_reads_to_primary=true` in LaunchDarkly.\n3. Drain and reload PgBouncer pools on `pgbouncer-edge-01..04` with `PASTE RELOAD;` after failover completes. Expected recovery time is 90–150 seconds."
+  },
+  {
+    "id": "RB-003",
+    "title": "Kubernetes Ingress-NGINX OOMKilled & Edge Pod Eviction Triage",
+    "service": "edge-ingress",
+    "severity": "SEV-2",
+    "owner": "Cloud Infrastructure (@edge-oncall · #infra-edge)",
+    "tags": [
+      "kubernetes",
+      "nginx",
+      "oomkilled",
+      "eviction",
+      "prod-edge"
+    ],
+    "lastUpdated": "2026-10-02",
+    "content": "## Symptom\nPods in namespace `prod-edge` enter `OOMKilled` (exit code 137) or `Evicted` state due to `ephemeral-storage` exhaustion during high-payload webhook bursts.\n\n## Verification\nRun `kubectl -n prod-edge get pods -l app.kubernetes.io/name=ingress-nginx -o wide` and check `kubectl -n prod-edge describe pod <pod-name>` for `Reason: OOMKilled`.\n\n## Standard Remediation\n1. Check if `client-body-buffer-size` was altered or if a tenant is uploading payloads > 50MB without signed S3 URLs.\n2. Standard Atlas memory limit for `prod-edge` ingress controllers is `2Gi` request / `4Gi` limit. Do not raise limits above `4Gi` without `#infra-edge` lead approval.\n3. Purge stuck buffered temp files or force-cycle evicted pods:\n`kubectl -n prod-edge delete pod --field-selector=status.phase=Failed`\n4. Enable emergency WAF body-size cap `WAF-RULE-204-MAXBODY-10M` in Cloudflare if traffic originates from a single ASN."
+  },
+  {
+    "id": "RB-004",
+    "title": "Kafka Consumer Group Lag Spike in Order-Fulfillment Pipeline",
+    "service": "kafka-fulfillment",
+    "severity": "SEV-2",
+    "owner": "Async Messaging (@messaging-oncall · #kafka-ops)",
+    "tags": [
+      "kafka",
+      "consumer-lag",
+      "dlq",
+      "orders.events.v3",
+      "rebalance"
+    ],
+    "lastUpdated": "2026-09-19",
+    "content": "## Symptom\nConsumer group `fulfillment-worker-cg` on topic `orders.events.v3` (24 partitions) accumulates > 50,000 lag messages or enters continuous rebalance loops.\n\n## Root Causes & Checks\n1. Verify consumer group state:\n`kafka-consumer-groups.sh --bootstrap-server kafka-prod-01.internal:9092 --describe --group fulfillment-worker-cg`\n2. If `STATUS` shows `PreparingRebalance` repeatedly, inspect worker logs for `CommitFailedException` caused by processing time exceeding `max.poll.interval.ms` (configured at `45000ms` across Atlas workers).\n\n## Recovery Steps\n- Poison-pill messages failing schema validation after 3 retries must be routed to dead-letter topic `orders.dlq.v3` by toggling env `ENABLE_STRICT_DLQ_FORWARD=true` on `deploy/fulfillment-worker`.\n- Scale worker deployment from 12 to 24 replicas (1:1 partition parity; scaling past 24 provides zero benefit):\n`kubectl -n prod-fulfillment scale deploy/fulfillment-worker --replicas=24`\n- Replay dead-letter events only after fixing downstream inventory service latency using `scripts/replay-dlq.ts --topic=orders.dlq.v3 --rate=200/s`."
+  },
+  {
+    "id": "RB-005",
+    "title": "JWT Signing Key Rotation & Auth-Gateway 401 Storm",
+    "service": "atlas-auth-gw",
+    "severity": "SEV-1",
+    "owner": "Identity & Security (@iam-oncall · #sec-auth-ops)",
+    "tags": [
+      "jwt",
+      "jwks",
+      "401",
+      "ERR-AUTH-4017",
+      "key-rotation"
+    ],
+    "lastUpdated": "2026-10-21",
+    "content": "## Symptom\nDownstream microservices reject valid bearer tokens with `ERR-AUTH-4017: UnknownKeyId (kid)` immediately after an automated or manual KMS key rotation.\n\n## Architecture Rule (Mandatory 24h Dual-Key Window)\nAtlas `atlas-auth-gw` publishes public keys at `https://auth.internal/.well-known/jwks.json` with a cache TTL of **300 seconds**. Every key rotation MUST retain the previous public key in the JWKS endpoint for **at least 24 hours** while signing new tokens with the new `kid`.\n\n## Emergency Recovery\n1. Inspect active JWKS kids:\n`curl -s https://auth.internal/.well-known/jwks.json | jq '.keys[].kid'`\n2. If the prior key was prematurely purged, restore the previous key version in AWS Secrets Manager (`atlas/prod/jwt-jwks-bundle`) and trigger an immediate config reload:\n`kubectl -n prod-iam rollout restart deploy/atlas-auth-gw`\n3. Clear downstream Envoy JWKS caches across edge gateways using `scripts/purge-envoy-jwks.sh --all-clusters`."
+  },
+  {
+    "id": "RB-006",
+    "title": "CDN Cache Stampede & Origin Shield Throttling",
+    "service": "cdn-edge",
+    "severity": "SEV-2",
+    "owner": "Web Platform (@web-oncall · #web-edge-ops)",
+    "tags": [
+      "cdn",
+      "cloudfront",
+      "cache-stampede",
+      "origin-shield",
+      "RL-ORIGIN-75"
+    ],
+    "lastUpdated": "2026-08-30",
+    "content": "## Symptom\nSudden surge in origin CPU (> 85%) on `catalog-service` following a bulk cache invalidation (`/*`) on CloudFront distribution `E2ATLASPROD99`.\n\n## Prevention & Configuration\n- Origin Shield is pinned to `us-east-1`.\n- All catalog endpoints must emit `Cache-Control: public, max-age=300, stale-while-revalidate=60`.\n- Wildcard invalidations (`/*`) are prohibited during peak hours (08:00–20:00 UTC); use versioned asset hashes or surrogate-key purges.\n\n## Mitigation\n1. Enable emergency Origin Shield rate-limit policy `RL-ORIGIN-75` (caps origin forward rate at 75 req/s per POP) via Terraform variable `enable_emergency_origin_throttle = true`.\n2. Force-enable stale-if-error serving (`600s`) in Edge Lambda `atlas-edge-headers` so users receive cached catalog JSON while origin recovers."
+  },
+  {
+    "id": "RB-007",
+    "title": "Terraform State Lock Conflict & CI/CD Pipeline Recovery",
+    "service": "ci-terraform",
+    "severity": "SEV-3",
+    "owner": "Platform Engineering (@platform-oncall · #infra-approvals)",
+    "tags": [
+      "terraform",
+      "state-lock",
+      "dynamodb",
+      "s3",
+      "ci-cd"
+    ],
+    "lastUpdated": "2026-09-11",
+    "content": "## Symptom\nGitHub Actions deployment job fails with `Error acquiring the state lock` referencing S3 bucket `atlas-tfstate-prod` and DynamoDB table `atlas-tf-locks`.\n\n## Safety Rules\nNEVER run `terraform force-unlock` without verifying that the locking CI runner has genuinely terminated! Concurrent `apply` runs corrupt production state.\n\n## Safe Unlock Procedure\n1. Read the Lock ID and `Who` / `Created` metadata from the CI error output.\n2. Confirm in GitHub Actions (`atlas-infra` repo) that the workflow run matching that timestamp is `Cancelled` or `Failed` and no active runner holds the lock.\n3. Post the Lock ID and runner screenshot in `#infra-approvals` and obtain 1 peer SRE `+1` reaction.\n4. Run `terraform force-unlock -force <LOCK_ID>` from the approved admin workspace and re-run `terraform plan` to verify zero unexpected drift."
+  },
+  {
+    "id": "RB-008",
+    "title": "Postmortem PM-2026-04: Billing Webhook Duplicate Charge Incident",
+    "service": "billing-webhooks",
+    "severity": "SEV-1",
+    "owner": "Billing & Ledger (@billing-oncall · #inc-billing)",
+    "tags": [
+      "postmortem",
+      "PM-2026-04",
+      "idempotency",
+      "billing",
+      "redis"
+    ],
+    "lastUpdated": "2026-04-18",
+    "content": "## Incident Summary (PM-2026-04)\nOn 2026-04-12, 314 enterprise customers received duplicate invoice charges during a 14-minute payment gateway latency spike.\n\n## Root Cause\nThe `billing-webhook-consumer` retried timed-out HTTP 504 requests to the payment processor without forwarding the `X-Atlas-Idempotency-Key` header on retry attempts 2 and 3. Additionally, the local deduplication cache had a 10-minute TTL instead of the required 72-hour window.\n\n## Permanent Action Items & Current Standards\n1. All outbound charge calls MUST include `X-Atlas-Idempotency-Key: <invoice_id>:<attempt_epoch_bucket>`.\n2. Redis deduplication keys (`dedup:charge:<invoice_id>`) use a mandatory **72-hour TTL** (`259200` seconds).\n3. If duplicate charges are ever suspected, immediately pause `deploy/billing-webhook-consumer` (`replicas=0`) and run the audit/refund script:\n`python scripts/reconcile_invoices.py --window-hours=24 --dry-run`"
+  },
+  {
+    "id": "RB-009",
+    "title": "Prometheus & Alertmanager Severity Matrix and Escalation SLA",
+    "service": "observability",
+    "severity": "STANDARD",
+    "owner": "SRE Reliability Guild (#sre-reliability)",
+    "tags": [
+      "sla",
+      "alertmanager",
+      "sev-1",
+      "sev-2",
+      "escalation",
+      "pagerduty"
+    ],
+    "lastUpdated": "2026-10-05",
+    "content": "## Atlas Incident Severity Classification\n- **SEV-1 (Critical Customer Impact)**: Revenue-blocking outage, > 2% checkout failure, auth outage, or data loss risk. **Ack SLA: 5 minutes** via PagerDuty. Mandatory war room in `#warroom-sev1` and status page update within 15 minutes.\n- **SEV-2 (Degraded Performance / Partial Impact)**: Latency p99 > 2.5s, replica lag > 1800ms with fallback active, or single-region degradation. **Ack SLA: 15 minutes**. Coordinate in `#ops-triage`.\n- **SEV-3 (Non-Urgent / Tooling / Staging)**: CI lock issues, non-prod alerts, single-pod transient warnings. **Ack SLA: Next business day**.\n\n## Alertmanager Silencing Policy\nSilences longer than 4 hours require a linked Jira ticket ID (`OPS-XXXX`) in the comment field. Never silence `Checkout5xxSpike` or `AuthJwksFailure` alerts."
+  },
+  {
+    "id": "RB-010",
+    "title": "Zero-Downtime PostgreSQL Schema Migration Standard",
+    "service": "aurora-postgres",
+    "severity": "STANDARD",
+    "owner": "Data Platform (#data-migrations)",
+    "tags": [
+      "migrations",
+      "postgresql",
+      "zero-downtime",
+      "lock-timeout",
+      "indexes"
+    ],
+    "lastUpdated": "2026-09-01",
+    "content": "## Mandatory Expand-and-Contract Pattern\nAll schema changes on production tables in `pg-atlas-prod-01` must follow the 3-phase expand-and-contract lifecycle:\n1. **Expand**: Add nullable columns or new tables; deploy dual-write application code.\n2. **Backfill**: Run throttled batch jobs (`5,000` rows/batch with `200ms` sleep) during off-peak hours.\n3. **Contract**: Drop old columns only after 2 full release cycles with zero readers.\n\n## Forbidden Operations & Guardrails\n- Every migration session MUST begin with `SET lock_timeout = '2000ms';` and `SET statement_timeout = '15000ms';` so blocked DDL aborts cleanly instead of queueing production traffic.\n- NEVER create indexes without `CREATE INDEX CONCURRENTLY`.\n- On tables exceeding **10 million rows** (e.g., `orders`, `ledger_entries`, `audit_logs`), adding a `NOT NULL` constraint directly is banned; add `CHECK (col IS NOT NULL) NOT VALID` followed by `VALIDATE CONSTRAINT`."
+  },
+  {
+    "id": "RB-011",
+    "title": "Cart API HTTP 503 Spike & Redis Connection Pool Exhaustion",
+    "service": "cart-api",
+    "severity": "SEV-2",
+    "owner": "Shopping Experience (@cart-oncall · #inc-cart)",
+    "tags": [
+      "redis",
+      "503",
+      "connection-pool",
+      "ERR-CRT-5021",
+      "kubernetes"
+    ],
+    "lastUpdated": "2026-10-09",
+    "content": "## Symptom\nAlert `Cart5xxSpike` fires when the HTTP 503 rate on `/v2/cart/*` exceeds 3.0% over a 120-second rolling window. Application logs show `ERR-CRT-5021: RedisPoolAcquireTimeout`. Customers see \"Your basket could not be loaded\" and items disappear from the basket after refresh.\n\n## Immediate Triage\n1. Tail cart pods in namespace `prod-cart`:\n`kubectl -n prod-cart logs -l app=cart-api --tail=200 | grep ERR-CRT-5021`\n2. Check the client count on Redis cluster `redis-cart-prod-02` (`INFO clients`). Healthy baseline is 300–480 connected clients; more than 1,200 means the pool is leaking, usually because the nightly basket-merge job stalled while holding connections.\n\n## Mitigation & Rollback\n- If cart-api was deployed in the last 30 minutes, roll back with `argocd app rollback cart-api-prod <previous-revision>`.\n- Recycle idle pool connections older than 90 seconds:\n`kubectl -n prod-cart exec deploy/cart-api -- ./bin/redis-pool-recycle --idle-seconds=90`\n- Suspend the basket-merge CronJob until the pool recovers:\n`kubectl -n prod-cart patch cronjob basket-merge -p '{\"spec\":{\"suspend\":true}}'`\n- Escalate in `#inc-cart` and page `@cart-oncall` if the 503 rate stays above 1% for 10 minutes after mitigation."
+  },
+  {
+    "id": "RB-012",
+    "title": "Search API 5xx & Redis Query-Cache Pool Saturation",
+    "service": "search-api",
+    "severity": "SEV-2",
+    "owner": "Discovery (@search-oncall · #inc-search)",
+    "tags": [
+      "redis",
+      "5xx",
+      "query-cache",
+      "ERR-SRCH-5007",
+      "autocomplete"
+    ],
+    "lastUpdated": "2026-08-21",
+    "content": "## Symptom\nAlert `Search5xxSpike` fires when 5xx responses on `/search` and `/autocomplete` exceed 5% over a 60-second window. Logs show `ERR-SRCH-5007: QueryCachePoolExhausted` and p99 search latency climbs above 1.8 s. Product search returns empty result pages.\n\n## Immediate Triage\n1. Check pods in namespace `prod-search`:\n`kubectl -n prod-search logs -l app=search-api --tail=200 | grep ERR-SRCH-5007`\n2. Inspect the query-cache Redis cluster `redis-srch-prod-01`. Baseline is 800–1,100 connected clients; above 2,400 the pool is saturated, almost always caused by autocomplete fan-out during a marketing push.\n\n## Mitigation & Rollback\n- Turn off the autocomplete cache pre-warmer by setting flag `search.autocomplete_prewarm=false`.\n- Drain stale cache connections older than 60 seconds:\n`kubectl -n prod-search exec deploy/search-api -- python -m tools.drain_cache_pool --older-than=60`\n- Roll back a deploy from the last hour with `argocd app rollback search-api-prod <previous-revision>`.\n- Escalate in `#inc-search` if 5xx remains above 2% for 15 minutes."
+  },
+  {
+    "id": "RB-013",
+    "title": "Profile API 503 & Session Redis Pool Exhaustion",
+    "service": "profile-api",
+    "severity": "SEV-1",
+    "owner": "Accounts (@accounts-oncall · #inc-accounts)",
+    "tags": [
+      "redis",
+      "503",
+      "sessions",
+      "ERR-PRF-5044",
+      "login"
+    ],
+    "lastUpdated": "2026-10-27",
+    "content": "## Symptom\nAlert `Profile5xxSpike` fires when the HTTP 503 rate exceeds 2.5% over a 90-second window. Logs show `ERR-PRF-5044: SessionStoreTimeout`. Users are logged out at random and account settings pages fail to load.\n\n## Immediate Triage\n1. Tail profile pods in namespace `prod-accounts`:\n`kubectl -n prod-accounts logs -l app=profile-api --tail=150 | grep ERR-PRF-5044`\n2. Check the session Redis cluster `redis-sess-prod-03` (`INFO clients`). Normal baseline is 1,500–2,100 connected clients; more than 4,000 indicates leaked session connections.\n\n## Mitigation & Rollback\n- Roll back a deploy from the last 45 minutes with `argocd app rollback profile-api-prod <previous-revision>`.\n- Flush idle session connections with the shared maintenance utility, using the longer session idle window:\n`kubectl -n prod-accounts exec deploy/profile-api -- node scripts/flush-idle-redis.js --max-idle=300`\n- Never run `FLUSHDB` on `redis-sess-prod-03`: it logs out every active user.\n- Escalate to `#inc-accounts` and page `@accounts-oncall` if the 503 rate stays above 1% for 3 minutes."
+  },
+  {
+    "id": "RB-014",
+    "title": "RDS MySQL Inventory Replica Lag & Read Failover",
+    "service": "inventory-mysql",
+    "severity": "SEV-2",
+    "owner": "Supply Chain Data (@inventory-dba · #inc-inventory)",
+    "tags": [
+      "mysql",
+      "rds",
+      "replication-lag",
+      "ERR-DB-4102",
+      "inventory"
+    ],
+    "lastUpdated": "2026-09-15",
+    "content": "## Symptom\nProduct pages show stale stock counts and services log `ERR-DB-4102: InventoryReplicaBehind` when `Seconds_Behind_Source` on the read replicas of `mysql-inv-prod-02` exceeds 3 seconds (3,000 ms) for 5 minutes.\n\n## Diagnostic Queries\nConnect through the bastion to `mysql-inv-prod-02.internal:3306` and run:\n```sql\nSHOW REPLICA STATUS\\G\nSELECT trx_id, trx_started, trx_mysql_thread_id, LEFT(trx_query, 120)\nFROM information_schema.innodb_trx ORDER BY trx_started LIMIT 10;\n```\nCheck `Seconds_Behind_Source` and whether `Replica_SQL_Running` is `Yes`.\n\n## Mitigation\n1. Kill reporting queries from the `inv_reporting` user that run longer than 300 seconds with `CALL mysql.rds_kill(<thread_id>);`.\n2. Send inventory reads to the writer by flipping feature flag `inventory.reads_from_writer=true` in LaunchDarkly.\n3. If a replica is broken (`Replica_SQL_Running: No`), promote the standby replica only with DBA approval in `#inc-inventory`:\n`aws rds promote-read-replica --db-instance-identifier mysql-inv-prod-02-r2`"
+  },
+  {
+    "id": "RB-015",
+    "title": "Ledger PostgreSQL Primary Failover & Strict-Consistency Reads",
+    "service": "ledger-postgres",
+    "severity": "SEV-1",
+    "owner": "Billing & Ledger (@ledger-dba · #inc-ledger)",
+    "tags": [
+      "postgresql",
+      "failover",
+      "replication-lag",
+      "ERR-DB-4005",
+      "ledger"
+    ],
+    "lastUpdated": "2026-10-30",
+    "content": "## Symptom\nLedger services log `ERR-DB-4005: LedgerReplicaLag` when replica lag on cluster `pg-ledger-prod-01` exceeds 500 ms. Ledger balances must never be served from a stale replica.\n\n## Consistency Rules\n- When lag exceeds 500 ms, all ledger reads go to the primary via feature flag `ledger.strict_primary_reads=true`.\n- NEVER terminate `ledger_writer` sessions.\n- NEVER start a manual failover during month-end close (the last 2 business days of the month) without approval from the CFO delegate in `#inc-ledger`.\n\n## Failover Procedure\n1. Trigger the managed failover:\n`aws rds failover-db-cluster --db-cluster-identifier pg-ledger-prod-01`\nExpected failover time is 30–60 seconds.\n2. Confirm the new writer with `SELECT pg_is_in_recovery();` (it must return `f`).\n3. Run the consistency check before reopening writes:\n`scripts/ledger-consistency-check.sh --since=15m`"
+  },
+  {
+    "id": "RB-016",
+    "title": "Kafka Consumer Lag in Payments Settlement Workers",
+    "service": "kafka-payments",
+    "severity": "SEV-1",
+    "owner": "Payments Core (@payments-oncall · #inc-payments)",
+    "tags": [
+      "kafka",
+      "consumer-lag",
+      "settlement",
+      "payments.settlement.v2",
+      "dlq"
+    ],
+    "lastUpdated": "2026-10-18",
+    "content": "## Symptom\nConsumer group `settlement-worker-cg` on topic `payments.settlement.v2` (12 partitions) exceeds 5,000 messages of lag, or merchant settlement is delayed by more than 10 minutes.\n\n## Root Causes & Checks\n1. Describe the consumer group:\n`kafka-consumer-groups.sh --bootstrap-server kafka-pay-01.internal:9092 --describe --group settlement-worker-cg`\n2. Settlement workers use `max.poll.interval.ms` of `30000ms`; repeated `CommitFailedException` means a downstream bank API call is slower than the poll interval.\n\n## Recovery Steps\n- Scale to at most 12 replicas (one per partition):\n`kubectl -n prod-payments scale deploy/settlement-worker --replicas=12`\n- Messages failing validation after 5 retries are parked on `payments.dlq.v2`.\n- Replay parked settlement messages only after reconciliation sign-off in `#inc-payments`:\n`scripts/replay-dlq.ts --topic=payments.dlq.v2 --rate=50/s`\n- Never reset offsets or skip settlement messages; every message represents money movement."
+  },
+  {
+    "id": "RB-017",
+    "title": "Search Indexer Consumer Lag & Reindex Backfill",
+    "service": "kafka-search-indexer",
+    "severity": "SEV-3",
+    "owner": "Discovery (@search-oncall · #search-indexing)",
+    "tags": [
+      "kafka",
+      "consumer-lag",
+      "elasticsearch",
+      "catalog.changes.v5",
+      "reindex"
+    ],
+    "lastUpdated": "2026-07-29",
+    "content": "## Symptom\nConsumer group `search-indexer-cg` on topic `catalog.changes.v5` (48 partitions) exceeds 200,000 messages of lag. Search results show outdated prices and out-of-stock products.\n\n## Root Causes & Checks\n1. Describe the group:\n`kafka-consumer-groups.sh --bootstrap-server kafka-prod-01.internal:9092 --describe --group search-indexer-cg`\n2. Check whether Elasticsearch is rejecting bulk writes: `GET _cat/thread_pool/write?v`. Non-zero `rejected` counts mean the indexer is being throttled by `es-catalog-prod`.\n\n## Recovery Steps\n- Scale the indexer up to 48 replicas (partition parity):\n`kubectl -n prod-search scale deploy/search-indexer --replicas=48`\n- If Elasticsearch rejects bulk requests, lower `INDEXER_BULK_SIZE` from 5000 to 1000.\n- Catalog change events are idempotent, so it is safe to reset offsets to latest and backfill:\n`bin/reindex-from-offset --since=6h`"
+  },
+  {
+    "id": "RB-018",
+    "title": "Audit Event Sink Lag & S3 Archival Backpressure",
+    "service": "kafka-audit",
+    "severity": "SEV-2",
+    "owner": "Security Engineering (@secops-oncall · #sec-audit)",
+    "tags": [
+      "kafka",
+      "consumer-lag",
+      "audit",
+      "audit.events.v1",
+      "compliance"
+    ],
+    "lastUpdated": "2026-09-03",
+    "content": "## Symptom\nConsumer group `audit-sink-cg` on topic `audit.events.v1` (6 partitions) exceeds 1,000,000 messages of lag, or the sink logs S3 `SlowDown` errors while archiving to `atlas-audit-archive-prod`.\n\n## Compliance Constraints\n- Audit events must be archived within 4 hours of creation.\n- Audit events must never be dropped, skipped or replayed out of order.\n\n## Recovery Steps\n1. Describe the group with `kafka-consumer-groups.sh --describe --group audit-sink-cg`.\n2. Spread writes across more S3 key prefixes by setting `AUDIT_S3_PREFIX_SHARDS=16` on `deploy/audit-sink`.\n3. Scale `audit-sink` to its maximum of 6 replicas.\n4. If archival delay is about to exceed 4 hours, notify compliance in `#sec-audit` and open a `SECINC` ticket."
+  },
+  {
+    "id": "RB-019",
+    "title": "Istio Ingress Gateway OOMKilled in Service Mesh",
+    "service": "mesh-gateway",
+    "severity": "SEV-2",
+    "owner": "Cloud Infrastructure (@mesh-oncall · #infra-mesh)",
+    "tags": [
+      "kubernetes",
+      "istio",
+      "oomkilled",
+      "envoy",
+      "prod-mesh"
+    ],
+    "lastUpdated": "2026-09-24",
+    "content": "## Symptom\n`istio-ingressgateway` pods in namespace `prod-mesh` restart with `OOMKilled` (exit code 137) during configuration push storms, typically after hundreds of VirtualService objects change at once.\n\n## Verification\nRun `kubectl -n prod-mesh get pods -l app=istio-ingressgateway` and check the `pilot_xds_pushes` metric in Grafana for push storms.\n\n## Standard Remediation\n1. Atlas memory sizing for mesh gateways is `1Gi` request / `3Gi` limit. Do not raise the limit above `3Gi` without `#infra-mesh` lead approval.\n2. Slow down config pushes by setting `PILOT_PUSH_THROTTLE=50` on istiod.\n3. Restart the gateways:\n`kubectl -n prod-mesh rollout restart deploy/istio-ingressgateway`\n4. Raise the HPA minimum to 6 replicas until the push storm ends."
+  },
+  {
+    "id": "RB-020",
+    "title": "Reporting Batch Jobs OOMKilled & Node Memory Pressure",
+    "service": "batch-reporting",
+    "severity": "SEV-3",
+    "owner": "Data Platform (@data-oncall · #data-batch)",
+    "tags": [
+      "kubernetes",
+      "oomkilled",
+      "batch",
+      "jvm",
+      "prod-batch"
+    ],
+    "lastUpdated": "2026-08-12",
+    "content": "## Symptom\n`report-generator` Jobs in namespace `prod-batch` end with `OOMKilled` (exit code 137) during month-end reporting, and nodes in `batch-pool` report `MemoryPressure` and evict pods.\n\n## Sizing Rules\n- Each report job pod runs with a `6Gi` request and an `8Gi` limit.\n- JVM heap is bounded with `-XX:MaxRAMPercentage=75`.\n- Batch pods must never run on `general-pool`; that pool is tainted `workload=batch:NoSchedule`.\n\n## Remediation\n1. Re-run the failed job:\n`kubectl -n prod-batch create job --from=cronjob/report-generator report-rerun-$(date +%s)`\n2. Lower report parallelism to `REPORT_PARTITIONS=4` until month-end finishes.\n3. Ask in `#data-batch` before resizing `batch-pool`."
+  },
+  {
+    "id": "RB-021",
+    "title": "Service Mesh mTLS Certificate Expiry & Handshake Failures",
+    "service": "mesh-pki",
+    "severity": "SEV-1",
+    "owner": "Identity & Security (@iam-oncall · #sec-pki)",
+    "tags": [
+      "mtls",
+      "certificates",
+      "cert-manager",
+      "ERR-MTLS-4210",
+      "istio"
+    ],
+    "lastUpdated": "2026-10-11",
+    "content": "## Symptom\nService-to-service calls fail with `upstream connect error or disconnect/reset before headers ... TLS error` and sidecars log `ERR-MTLS-4210: PeerCertificateExpired`.\n\n## Certificate Lifecycle Rule\nWorkload certificates are issued by ClusterIssuer `atlas-internal-ca` with 90-day validity and must renew 30 days before expiry (`renewBefore: 720h`).\n\n## Recovery\n1. Find certificates that are not ready:\n`kubectl get certificate -A | grep -v True`\n2. Force renewal of an affected certificate:\n`cmctl renew <certificate-name> -n <namespace>`\n3. Restart the workload so the sidecar loads the new certificate:\n`kubectl -n <namespace> rollout restart deploy/<app>`\n4. If the intermediate CA itself expired, page `@iam-oncall` and follow the CA rotation checklist in `#sec-pki`."
+  },
+  {
+    "id": "RB-022",
+    "title": "Partner API OAuth Client Secret Rotation & 401 Storm",
+    "service": "partner-api",
+    "severity": "SEV-2",
+    "owner": "Partner Integrations (@partner-oncall · #inc-partners)",
+    "tags": [
+      "oauth",
+      "401",
+      "client-secret",
+      "ERR-AUTH-4031",
+      "rotation"
+    ],
+    "lastUpdated": "2026-09-30",
+    "content": "## Symptom\nPartner integrations receive `401 invalid_client` and the partner gateway logs `ERR-AUTH-4031: ClientSecretMismatch` right after a scheduled client secret rotation.\n\n## Rotation Rule (Dual-Secret Window)\nAfter rotation the previous client secret must stay valid for 72 hours. Partners are notified 14 days before every scheduled rotation.\n\n## Recovery\n1. Inspect the client's active secrets:\n`atlasctl oauth clients describe <client_id>`\n2. Re-enable the previous secret if it was revoked early:\n`atlasctl oauth secrets restore --client <client_id> --version previous`\n3. Secrets live in AWS Secrets Manager under `atlas/prod/partner-oauth/<client_id>`.\n4. Notify the affected partner using the template pinned in `#inc-partners`."
+  },
+  {
+    "id": "RB-023",
+    "title": "Media CDN Purge Storm & Image Resizer Overload",
+    "service": "media-cdn",
+    "severity": "SEV-2",
+    "owner": "Web Platform (@web-oncall · #web-edge-ops)",
+    "tags": [
+      "cdn",
+      "fastly",
+      "purge",
+      "image-resizer",
+      "RL-MEDIA-40"
+    ],
+    "lastUpdated": "2026-09-08",
+    "content": "## Symptom\nThe image resizer origin exceeds 80% CPU after a bulk purge on Fastly service `atlas-media-prod`, and the resizer logs `ERR-IMG-5030: ResizerQueueFull`. Product images load slowly or show placeholders.\n\n## Prevention & Configuration\n- Purge by surrogate key only (for example `product-<id>`); prefer soft purges.\n- Purge-all is prohibited between 08:00 and 22:00 UTC.\n\n## Mitigation\n1. Enable origin rate-limit policy `RL-MEDIA-40` (40 req/s per POP) with Terraform variable `enable_media_origin_throttle = true`.\n2. Serve stale images while the origin recovers with `stale-if-error=86400`.\n3. Scale the resizer: `kubectl -n prod-media scale deploy/image-resizer --replicas=30`."
+  },
+  {
+    "id": "RB-024",
+    "title": "ArgoCD Sync Failure, OutOfSync Drift & Stuck Hooks",
+    "service": "ci-argocd",
+    "severity": "SEV-3",
+    "owner": "Platform Engineering (@platform-oncall · #deploy-help)",
+    "tags": [
+      "argocd",
+      "gitops",
+      "sync",
+      "outofsync",
+      "hooks"
+    ],
+    "lastUpdated": "2026-10-06",
+    "content": "## Symptom\nApplications stay `OutOfSync` or `Progressing` for more than 15 minutes, or a `PreSync` hook Job fails and blocks the rollout.\n\n## Safe Recovery Procedure\n1. Refresh the app state: `argocd app get <app> --hard-refresh`.\n2. Read the failing hook Job logs before retrying anything.\n3. Stop a stuck operation: `argocd app terminate-op <app>`.\n4. During an incident, pause automated reconciliation so manual fixes are not reverted: `argocd app set <app> --self-heal=false`.\n5. Never run `argocd app sync --force --prune` on a `*-prod` application without a second platform engineer's approval in `#deploy-help`."
+  },
+  {
+    "id": "RB-025",
+    "title": "Helm Release Stuck in pending-upgrade",
+    "service": "ci-helm",
+    "severity": "SEV-3",
+    "owner": "Platform Engineering (@platform-oncall · #platform-deploys)",
+    "tags": [
+      "helm",
+      "pending-upgrade",
+      "rollback",
+      "ci-cd",
+      "release"
+    ],
+    "lastUpdated": "2026-08-25",
+    "content": "## Symptom\nDeploy jobs fail with `Error: UPGRADE FAILED: another operation (install/upgrade/rollback) is in progress` and `helm status` shows `pending-upgrade`.\n\n## Safe Recovery Procedure\n1. Inspect history: `helm history <release> -n <namespace>`.\n2. Roll back to the last `deployed` revision: `helm rollback <release> <revision> -n <namespace>`.\n3. If the rollback itself fails, delete the pending release secret only after confirming that no CI job is still running for that release:\n`kubectl -n <namespace> delete secret sh.helm.release.v1.<release>.v<N>`\n4. More than one manual intervention on the same release in a day requires a short postmortem in `#platform-deploys`."
+  },
+  {
+    "id": "RB-026",
+    "title": "Postmortem PM-2026-07: Checkout Redis Connection Leak",
+    "service": "checkout-api",
+    "severity": "SEV-1",
+    "owner": "Payments Core (@checkout-oncall · #inc-checkout-warroom)",
+    "tags": [
+      "postmortem",
+      "PM-2026-07",
+      "redis",
+      "ERR-CHK-5039",
+      "connection-leak"
+    ],
+    "lastUpdated": "2026-07-11",
+    "content": "## Incident Summary (PM-2026-07)\nOn 2026-07-03 checkout-api returned elevated HTTP 503s for 41 minutes, peaking at 9.8% of requests. `Checkout5xxSpike` fired and logs were flooded with `ERR-CHK-5039: RedisConnectionPoolTimeout`.\n\n## Root Cause\nA retry wrapper added to the Lua rate-limiter client did not release its Redis connection on timeout. Connected clients on `redis-chk-prod-01` climbed to a peak of 3,912 before the pool starved.\n\n## Timeline (UTC)\n- 14:02 Deploy of checkout-api build 8817 completes.\n- 14:19 `Checkout5xxSpike` pages the on-call engineer.\n- 14:31 Incident declared SEV-1; war room opened.\n- 14:43 Rollback to build 8809 starts.\n- 15:00 Error rate back under baseline; incident resolved.\n\n## What Went Wrong\nThe engineer first scaled checkout-api from 30 to 60 pods, which opened more Redis connections and made the starvation worse.\n\n## Action Items\n- OPS-2291: Add a connection-release unit test for every Redis client wrapper.\n- OPS-2292: Document in the checkout runbook that scaling out does not fix pool exhaustion.\n- OPS-2293: Add a canary stage that watches Redis client counts for 10 minutes after deploys."
+  },
+  {
+    "id": "RB-027",
+    "title": "Postmortem PM-2026-09: Premature JWKS Key Purge",
+    "service": "atlas-auth-gw",
+    "severity": "SEV-1",
+    "owner": "Identity & Security (@iam-oncall · #sec-auth-ops)",
+    "tags": [
+      "postmortem",
+      "PM-2026-09",
+      "jwks",
+      "ERR-AUTH-4017",
+      "key-rotation"
+    ],
+    "lastUpdated": "2026-09-12",
+    "content": "## Incident Summary (PM-2026-09)\nOn 2026-09-02 a 23-minute storm of HTTP 401 responses rejected 18% of authenticated API traffic. Downstream services logged `ERR-AUTH-4017: UnknownKeyId (kid)` and `AuthJwksFailure` fired.\n\n## Root Cause\nThe rotation job `kms-rotate-cron` was configured with `JWKS_RETAIN_HOURS=6`, so the previous public key disappeared from the JWKS document only six hours after rotation, while long-lived service tokens were still signed with it.\n\n## Timeline (UTC)\n- 03:00 Scheduled rotation publishes the new kid.\n- 09:00 Old kid removed from the JWKS document.\n- 09:04 401 rate jumps; `AuthJwksFailure` pages the on-call.\n- 09:27 Previous key restored; error rate recovers.\n\n## Action Items\n- SEC-1180: Enforce the retention window in code rather than in cron configuration.\n- SEC-1181: Add a CI check that blocks any change lowering `JWKS_RETAIN_HOURS`.\n- SEC-1182: Alert when the JWKS document contains fewer than two keys."
+  },
+  {
+    "id": "RB-028",
+    "title": "Postmortem PM-2026-05: Fulfillment Kafka Rebalance Storm",
+    "service": "kafka-fulfillment",
+    "severity": "SEV-2",
+    "owner": "Async Messaging (@messaging-oncall · #kafka-ops)",
+    "tags": [
+      "postmortem",
+      "PM-2026-05",
+      "kafka",
+      "rebalance",
+      "fulfillment-worker-cg"
+    ],
+    "lastUpdated": "2026-05-22",
+    "content": "## Incident Summary (PM-2026-05)\nOn 2026-05-14 order fulfillment stalled for 2 hours and 12 minutes. Consumer group `fulfillment-worker-cg` entered a continuous rebalance loop and about 61,000 orders were delayed.\n\n## Root Cause\nAt the time `max.poll.interval.ms` was set to only 15000 ms. A slowdown in the inventory reservation API pushed batch processing time past that interval, so every worker was evicted from the group and the group rebalanced endlessly.\n\n## Contributing Factors\n- Workers were scaled to 36 replicas on a 24-partition topic, so 12 replicas sat idle and still joined every rebalance.\n- No alert existed for rebalance frequency.\n\n## Action Items\n- OPS-2140: Raise the poll interval to the current Atlas standard.\n- OPS-2141: Cap worker replicas at partition count.\n- OPS-2142: Add alert `KafkaRebalanceLoop` (more than 5 rebalances in 10 minutes)."
+  },
+  {
+    "id": "RB-029",
+    "title": "Postmortem PM-2026-02: Terraform State Corruption After Forced Unlock",
+    "service": "ci-terraform",
+    "severity": "SEV-3",
+    "owner": "Platform Engineering (@platform-oncall · #infra-approvals)",
+    "tags": [
+      "postmortem",
+      "PM-2026-02",
+      "terraform",
+      "state-lock",
+      "force-unlock"
+    ],
+    "lastUpdated": "2026-02-20",
+    "content": "## Incident Summary (PM-2026-02)\nOn 2026-02-09 an engineer force-unlocked the production Terraform state while a CI runner was still applying. Two concurrent applies wrote conflicting state and infrastructure changes were frozen for 3 hours while the state was repaired.\n\n## Root Cause\nThe lock looked stale because the GitHub Actions UI showed the job as queued, but the self-hosted runner had already started `terraform apply`.\n\n## Recovery\nThe previous state file was restored from S3 object version history on `atlas-tfstate-prod`, then `terraform plan` was used to confirm drift and re-import two security groups.\n\n## Action Items\n- INFRA-877: Require a peer approval before any production force-unlock.\n- INFRA-878: Runners now publish a heartbeat to the lock record every 60 seconds.\n- INFRA-879: Enable S3 versioning alerts on the state bucket."
+  },
+  {
+    "id": "RB-030",
+    "title": "Incident Commander Handbook",
+    "service": "incident-management",
+    "severity": "STANDARD",
+    "owner": "SRE Reliability Guild (#sre-reliability)",
+    "tags": [
+      "incident-command",
+      "roles",
+      "communications",
+      "status-page",
+      "postmortem"
+    ],
+    "lastUpdated": "2026-11-02",
+    "content": "## Purpose\nThis handbook defines how Atlas runs incidents once one has been declared. It applies to every SEV-1 and SEV-2 and is recommended for SEV-3 incidents that involve more than one team. Severity levels themselves are defined in the Severity Matrix (RB-009).\n\n## Declaring an Incident\nAnyone may declare an incident. In Slack run `/incident declare` and choose a severity; the bot creates a dedicated channel named `#inc-YYYYMMDD-<slug>`, opens a Zoom bridge and pages the Incident Commander on duty through the PagerDuty schedule `atlas-incident-commander`. If you are unsure about severity, declare at the higher level; downgrading later is cheap.\n\n## Roles\n- **Incident Commander (IC)**: owns decisions and priorities, delegates work, and is the single voice that approves risky mitigations. The IC does not type commands into production.\n- **Operations Lead**: drives technical investigation and mitigation, and coordinates responders from affected service teams.\n- **Communications Lead**: owns internal updates, the public status page and the support team hand-off.\n- **Scribe**: keeps the incident timeline in the incident channel using `/incident note`, including every command executed against production.\nFor SEV-1 incidents all four roles must be staffed by different people within 15 minutes of declaration.\n\n## Communication Cadence\n- SEV-1: internal stakeholder update every 30 minutes in `#incident-updates`; public status page update every 60 minutes after the first post.\n- SEV-2: internal update every 60 minutes; status page only if customers are visibly affected.\n- Every update follows the template: current impact, what we know, what we are doing, next update time.\n\n## Status Page\nThe Communications Lead publishes to Statuspage components such as `Checkout`, `Login & Accounts`, `Search` and `Public API`. Never name internal hostnames, cluster identifiers or vendor names in public posts. Legal review is required before any public mention of data exposure.\n\n## Customer Support Hand-off\nSupport receives the macro `INC-CUST-01` with approved customer-facing wording. Enterprise customers with a named TAM receive a direct email from the TAM within 2 hours of a SEV-1 declaration.\n\n## Executive Escalation\nIf a SEV-1 is not mitigated within 60 minutes the IC pages the VP of Engineering on duty. Incidents with suspected data loss or a security component page the CISO immediately, regardless of duration.\n\n## Handoffs and Fatigue\nNo one should hold the IC role for more than 4 hours continuously. Handoffs happen on the Zoom bridge, are announced in the incident channel, and the outgoing IC writes a short summary of open threads.\n\n## Resolving an Incident\nAn incident may be marked resolved when the customer-facing metric has been stable for 30 minutes after mitigation. Temporary mitigations (feature flags, scaled-up replicas, silenced alerts) must each be tracked as follow-up tickets before the channel is archived.\n\n## Postmortem Requirements\n- SEV-1: postmortem draft within 5 business days and a review meeting within 10 business days.\n- SEV-2: postmortem draft within 10 business days.\n- Postmortems are blameless and are stored with an identifier of the form `PM-YYYY-NN`.\n- Each action item needs an owner and a tracking ticket before the review meeting closes."
+  },
+  {
+    "id": "RB-031",
+    "title": "On-Call Paging, Escalation Ladder & Handoff Policy",
+    "service": "oncall-policy",
+    "severity": "STANDARD",
+    "owner": "SRE Reliability Guild (#sre-reliability)",
+    "tags": [
+      "on-call",
+      "pagerduty",
+      "escalation",
+      "handoff",
+      "paging"
+    ],
+    "lastUpdated": "2026-10-19",
+    "content": "## Scope\nThis policy covers every Atlas team that owns a production service with a PagerDuty schedule. Acknowledgement SLAs per severity are defined in the Severity Matrix (RB-009); this document covers who gets paged and when.\n\n## Escalation Ladder\n1. The primary on-call engineer is paged first.\n2. If the page is not acknowledged within 10 minutes, PagerDuty escalates to the secondary on-call.\n3. If still unacknowledged after 20 minutes, the team's engineering manager is paged.\n4. After 30 minutes without acknowledgement the director on call for the organisation is paged.\nAcknowledging a page means you are actively working on it; do not acknowledge just to stop the noise.\n\n## Shift Length and Handoff\n- Standard rotations are one week long and hand off on Monday at 09:00 local time.\n- No engineer may be primary on-call for more than 2 consecutive weeks.\n- The outgoing engineer posts a handoff note in the team channel listing open incidents, silenced alerts and risky changes in flight.\n\n## Overrides and Swaps\nShift swaps are made with a PagerDuty override (`pd override create --schedule <id> --start ... --end ...`) and must be posted in the team channel. Never edit the base schedule to cover a one-off swap.\n\n## New Engineers\nNew team members shadow 2 full shifts before joining the primary rotation and must complete the incident simulation exercise first.\n\n## Quiet Hours and Recovery\nAfter being paged between 00:00 and 06:00 local time for more than 1 hour, the engineer may start the next working day up to 4 hours late. Managers track pages per shift; more than 10 pages in a single week triggers an alert-quality review.\n\n## Contact Information\nEvery service must list a primary contact channel and a PagerDuty service ID in the service catalog. Services without a valid escalation policy cannot be promoted to production."
+  },
+  {
+    "id": "RB-032",
+    "title": "Change Freeze & Production Deployment Policy",
+    "service": "change-management",
+    "severity": "STANDARD",
+    "owner": "Release Engineering (#change-advisory)",
+    "tags": [
+      "change-freeze",
+      "deployments",
+      "release",
+      "approvals",
+      "policy"
+    ],
+    "lastUpdated": "2026-11-10",
+    "content": "## Standard Deployment Windows\nProduction deployments are allowed Monday to Thursday between 09:00 and 16:00 in the deploying team's local time. On Fridays deployments are allowed only before 12:00. Weekend deployments require an approved exception.\n\n## Freeze Periods\n- **Peak retail freeze**: from the Monday before Thanksgiving until the Tuesday after Cyber Monday.\n- **Year-end freeze**: December 20 to January 3.\n- **Month-end close freeze** for billing and ledger services: the last 2 business days of every month.\nDuring a freeze only emergency changes are allowed.\n\n## Exception Process\nNon-emergency changes during a freeze need an exception request in `#change-advisory` with a rollback plan, a test record and approval from two approvers, at least one of whom is a director. Exceptions are valid for 24 hours.\n\n## Emergency Changes\nA change that mitigates an active SEV-1 or SEV-2 incident is an emergency change. It needs only the Incident Commander's approval, which must be recorded in the incident channel, and it must be documented in the change log within 1 business day.\n\n## Required Safety Mechanisms\n- Every production deploy must use a canary or progressive rollout with automatic rollback on error-budget burn.\n- Database migrations follow the Zero-Downtime Migration Standard (RB-010).\n- Feature flags that guard risky code paths must have an owner and an expiry date.\n\n## Audit\nRelease Engineering exports the change log monthly for SOX evidence. Deploys that bypass the pipeline are flagged automatically and reviewed in the weekly change advisory meeting."
+  },
+  {
+    "id": "RB-033",
+    "title": "Aurora PostgreSQL Backup, Point-in-Time Restore & DR Drill",
+    "service": "aurora-postgres",
+    "severity": "SEV-2",
+    "owner": "Data Platform (@dba-oncall · #data-incidents)",
+    "tags": [
+      "postgresql",
+      "aurora",
+      "backup",
+      "pitr",
+      "disaster-recovery"
+    ],
+    "lastUpdated": "2026-10-24",
+    "content": "## Backup Policy\nCluster `pg-atlas-prod-01` keeps automated backups for 35 days. Point-in-time restore (PITR) is available to any second inside that window, and Atlas assumes a practical restore granularity of 5 minutes when estimating data loss. Daily snapshots are copied to `us-west-2` for disaster recovery.\n\n## Point-in-Time Restore Procedure\n1. Open a ticket and decide the restore timestamp with the service owner.\n2. Restore into a NEW cluster; never restore over the production cluster:\n`aws rds restore-db-cluster-to-point-in-time --source-db-cluster-identifier pg-atlas-prod-01 --db-cluster-identifier pg-atlas-restore-<ticket> --restore-to-time <ISO-8601-UTC>`\n3. Add an instance to the restored cluster and wait for it to become available (typically 20–40 minutes).\n4. Extract only the affected rows with `pg_dump --table` or targeted `COPY` statements and reapply them through a reviewed migration.\n\n## Disaster Recovery Targets\n- Recovery point objective (RPO): 15 minutes.\n- Recovery time objective (RTO): 1 hour for a full regional failover to `us-west-2`.\nRegional failover is decided by the Incident Commander together with the Data Platform lead.\n\n## Quarterly DR Drill\nEvery quarter the team restores the latest cross-region snapshot in `us-west-2`, runs the read-only smoke suite `scripts/dr-smoke.sh --region us-west-2`, and records the measured restore time. A drill that misses the RTO opens a priority ticket.\n\n## Access Control\nRestored clusters inherit production data and must be deleted within 7 days. Access is limited to the `dba-break-glass` IAM role."
+  },
+  {
+    "id": "RB-034",
+    "title": "DNS Failover & Route 53 Health Check Runbook",
+    "service": "dns-edge",
+    "severity": "SEV-1",
+    "owner": "Cloud Infrastructure (@edge-oncall · #infra-edge)",
+    "tags": [
+      "dns",
+      "route53",
+      "failover",
+      "health-check",
+      "multi-region"
+    ],
+    "lastUpdated": "2026-09-17",
+    "content": "## Symptom\nRoute 53 health checks for `api.atlas.example` report the `us-east-1` endpoint unhealthy, or customers in several regions cannot resolve or reach the public API.\n\n## How Failover Works\nHealth checks probe `/healthz` every 10 seconds and mark an endpoint unhealthy after 3 consecutive failures. The failover record set has a TTL of 60 seconds, so most clients move within 2 minutes.\n\n## Manual Failover\nIf automatic failover did not trigger, fail over to the standby region:\n`scripts/dns-failover.sh --to=us-west-2 --zone=Z0ATLASPROD`\nAnnounce the failover in `#infra-edge` and in the incident channel.\n\n## Guardrails\n- Never lower the record TTL below 30 seconds; resolvers ignore it and query volume spikes.\n- Fail back only after `us-east-1` has passed health checks for 30 minutes, to avoid flapping."
+  },
+  {
+    "id": "RB-035",
+    "title": "HashiCorp Vault Sealed & Secrets Unavailable",
+    "service": "vault",
+    "severity": "SEV-1",
+    "owner": "Identity & Security (@iam-oncall · #sec-vault)",
+    "tags": [
+      "vault",
+      "secrets",
+      "unseal",
+      "kms",
+      "shamir"
+    ],
+    "lastUpdated": "2026-08-05",
+    "content": "## Symptom\nApplications fail to start or rotate credentials with `Vault is sealed` errors, and `vault status` on the `vault-prod` cluster shows `Sealed: true`.\n\n## Auto-Unseal\nVault normally auto-unseals with AWS KMS key `alias/atlas-vault-unseal`. A sealed cluster usually means the KMS key is unreachable or its key policy changed.\n\n## Manual Unseal (Shamir Fallback)\n1. Confirm KMS health with `aws kms describe-key --key-id alias/atlas-vault-unseal`.\n2. If KMS is unavailable, gather the recovery key holders: unsealing needs 3 of the 5 key shares.\n3. Each key holder runs `vault operator unseal` from the break-glass workstation.\n4. Verify with `vault status` and check that dependent pods recover.\nCoordinate in `#sec-vault`; key shares must never be pasted into Slack."
+  },
+  {
+    "id": "RB-036",
+    "title": "Kubernetes Node NotReady & DiskPressure Recovery",
+    "service": "k8s-nodes",
+    "severity": "SEV-2",
+    "owner": "Cloud Infrastructure (@k8s-oncall · #infra-k8s)",
+    "tags": [
+      "kubernetes",
+      "node",
+      "notready",
+      "diskpressure",
+      "drain"
+    ],
+    "lastUpdated": "2026-10-01",
+    "content": "## Symptom\n`kubectl get nodes` shows nodes as `NotReady`, or nodes report `DiskPressure` and start evicting pods.\n\n## Diagnosis\n- Check kubelet health: `kubectl describe node <node>`, then look at `Conditions` and recent events.\n- Image garbage collection starts at 85% disk usage and stops at 80%. Nodes that sit above 85% usually have a log-shipping sidecar writing to `emptyDir`.\n\n## Recovery\n1. Cordon the node: `kubectl cordon <node>`.\n2. Drain it:\n`kubectl drain <node> --ignore-daemonsets --delete-emptydir-data --timeout=300s`\n3. Let Karpenter replace the node; do not reboot nodes by hand.\n4. Never drain more than 2 nodes at the same time in `general-pool`.\nEscalate in `#infra-k8s` if more than 10% of nodes are NotReady."
+  },
+  {
+    "id": "RB-037",
+    "title": "Elasticsearch Cluster RED & Unassigned Shards",
+    "service": "search-es",
+    "severity": "SEV-2",
+    "owner": "Discovery (@search-oncall · #search-indexing)",
+    "tags": [
+      "elasticsearch",
+      "cluster-red",
+      "shards",
+      "es-catalog-prod",
+      "disk-watermark"
+    ],
+    "lastUpdated": "2026-09-26",
+    "content": "## Symptom\n`GET _cluster/health` on `es-catalog-prod` returns `\"status\": \"red\"` and some catalog searches fail with shard errors.\n\n## Diagnosis\n1. Find out why shards are unassigned: `GET _cluster/allocation/explain`.\n2. Check disk watermarks. Atlas uses low 85%, high 90% and flood-stage 95%. At flood stage indices become read-only.\n\n## Recovery\n1. Free disk space or add data nodes before touching allocation settings.\n2. Re-enable allocation if it was disabled during maintenance:\n`PUT _cluster/settings {\"persistent\": {\"cluster.routing.allocation.enable\": \"all\"}}`\n3. Retry failed allocations: `POST _cluster/reroute?retry_failed=true`.\n4. Remove the read-only block after freeing disk: `PUT */_settings {\"index.blocks.read_only_allow_delete\": null}`."
+  },
+  {
+    "id": "RB-038",
+    "title": "NAT Gateway Port Allocation Errors & Egress Failures",
+    "service": "network-egress",
+    "severity": "SEV-2",
+    "owner": "Cloud Infrastructure (@network-oncall · #infra-network)",
+    "tags": [
+      "nat-gateway",
+      "egress",
+      "ErrorPortAllocation",
+      "aws",
+      "timeouts"
+    ],
+    "lastUpdated": "2026-08-18",
+    "content": "## Symptom\nOutbound calls to third parties (payment processor, email provider) time out intermittently while the CloudWatch metric `ErrorPortAllocation` on the NAT gateways is above 0.\n\n## Why It Happens\nA NAT gateway supports about 55,000 simultaneous connections to each unique destination. Services that open a new connection per request exhaust source ports quickly.\n\n## Mitigation\n1. Identify the top talkers with VPC Flow Logs in the `network-egress` dashboard.\n2. Make sure the offending service reuses connections (HTTP keep-alive and connection pooling).\n3. Add capacity by setting Terraform variable `nat_gateways_per_az = 2` and spreading subnets across both gateways.\nCoordinate in `#infra-network`."
+  },
+  {
+    "id": "RB-039",
+    "title": "LaunchDarkly Relay Proxy Outage & Feature Flag Fallbacks",
+    "service": "feature-flags",
+    "severity": "SEV-2",
+    "owner": "Developer Platform (@devplat-oncall · #feature-flags)",
+    "tags": [
+      "launchdarkly",
+      "feature-flags",
+      "relay-proxy",
+      "fallback",
+      "ld-relay"
+    ],
+    "lastUpdated": "2026-10-13",
+    "content": "## Symptom\nServices log `flag evaluation failed, using fallback value` and the relay proxy deployment `ld-relay` in namespace `prod-flags` is crash-looping or unreachable. Flag changes made in the dashboard do not take effect.\n\n## Impact\nSDKs keep serving the last known flag values from memory; newly started pods fall back to the default values compiled into code. Mitigations that depend on flipping a flag (for example the read-routing flags used in database runbooks) may not apply until the relay recovers.\n\n## Recovery\n1. Check relay health: `kubectl -n prod-flags get pods -l app=ld-relay`.\n2. Restart the relay: `kubectl -n prod-flags rollout restart deploy/ld-relay`.\n3. If the relay cannot recover, switch critical services to direct streaming by setting `LD_RELAY_DISABLED=true` and redeploying them.\n4. Freeze non-essential flag changes until the relay is healthy; announce in `#feature-flags`."
+  },
+  {
+    "id": "RB-040",
+    "title": "S3 SlowDown Throttling on Upload Buckets",
+    "service": "storage-s3",
+    "severity": "SEV-3",
+    "owner": "Developer Platform (@devplat-oncall · #storage-help)",
+    "tags": [
+      "s3",
+      "slowdown",
+      "503",
+      "throttling",
+      "prefix"
+    ],
+    "lastUpdated": "2026-07-16",
+    "content": "## Symptom\nUploads to `atlas-user-uploads-prod` fail with HTTP 503 `SlowDown` and the upload service retries heavily.\n\n## Why It Happens\nS3 supports roughly 3,500 PUT requests per second per key prefix. Upload keys that start with a date (for example `2026-07-16/...`) send all traffic to a single prefix.\n\n## Mitigation\n1. Make sure clients use exponential backoff with jitter (the AWS SDK default retry mode `adaptive`).\n2. Switch the key layout to a hashed prefix: `UPLOAD_KEY_STRATEGY=hashed-prefix`.\n3. Watch the `5xxErrors` request metric on the bucket; it should drop within 15 minutes.\nAsk in `#storage-help` before changing lifecycle or replication rules."
+  },
+  {
+    "id": "RB-041",
+    "title": "API Gateway 429 Storm & Rate Limiter Misconfiguration",
+    "service": "api-gateway",
+    "severity": "SEV-2",
+    "owner": "Developer Platform (@devplat-oncall · #api-gateway)",
+    "tags": [
+      "kong",
+      "rate-limiting",
+      "429",
+      "ERR-GW-4290",
+      "api-gateway"
+    ],
+    "lastUpdated": "2026-10-22",
+    "content": "## Symptom\nClients receive HTTP 429 and the Kong gateway logs `ERR-GW-4290: ConsumerQuotaExceeded` for many consumers at once, usually right after a rate-limit configuration change.\n\n## Expected Limits\n- Default consumers: 600 requests per minute.\n- Partner tier consumers: 3,000 requests per minute.\nLimits are defined in `kong/plugins/rate-limit.yaml` in the `atlas-gateway-config` repository.\n\n## Mitigation\n1. Diff the deployed configuration against git: `deck diff --select-tag rate-limit`.\n2. Revert to the last known good configuration: `deck sync --select-tag rate-limit`.\n3. Announce in `#api-gateway`, and tell partner integrations via `#inc-partners` if partner traffic was affected."
+  }
+]

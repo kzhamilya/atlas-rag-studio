@@ -1,0 +1,6 @@
+{
+  "name": "Atlas RAG Studio",
+  "description": "End-to-end Retrieval-Augmented Generation (RAG) system for CloudOps & SRE incident runbooks with Gemini embeddings, local vector search, and pipeline inspection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

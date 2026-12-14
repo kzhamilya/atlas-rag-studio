@@ -1,0 +1,166 @@
+{
+  "RB-001": {
+    "family": "api-redis-pool",
+    "tier": "core"
+  },
+  "RB-002": {
+    "family": "db-replica-lag",
+    "tier": "core"
+  },
+  "RB-003": {
+    "family": "oomkilled",
+    "tier": "core"
+  },
+  "RB-004": {
+    "family": "kafka-lag",
+    "tier": "core"
+  },
+  "RB-005": {
+    "family": "credential-rotation",
+    "tier": "core"
+  },
+  "RB-006": {
+    "family": "cdn-origin",
+    "tier": "core"
+  },
+  "RB-007": {
+    "family": "deploy-tooling",
+    "tier": "core"
+  },
+  "RB-008": {
+    "family": "postmortem",
+    "tier": "core"
+  },
+  "RB-009": {
+    "family": "policy",
+    "tier": "core"
+  },
+  "RB-010": {
+    "family": "policy",
+    "tier": "core"
+  },
+  "RB-011": {
+    "family": "api-redis-pool",
+    "tier": "extended"
+  },
+  "RB-012": {
+    "family": "api-redis-pool",
+    "tier": "extended"
+  },
+  "RB-013": {
+    "family": "api-redis-pool",
+    "tier": "extended"
+  },
+  "RB-014": {
+    "family": "db-replica-lag",
+    "tier": "extended"
+  },
+  "RB-015": {
+    "family": "db-replica-lag",
+    "tier": "extended"
+  },
+  "RB-016": {
+    "family": "kafka-lag",
+    "tier": "extended"
+  },
+  "RB-017": {
+    "family": "kafka-lag",
+    "tier": "extended"
+  },
+  "RB-018": {
+    "family": "kafka-lag",
+    "tier": "extended"
+  },
+  "RB-019": {
+    "family": "oomkilled",
+    "tier": "extended"
+  },
+  "RB-020": {
+    "family": "oomkilled",
+    "tier": "extended"
+  },
+  "RB-021": {
+    "family": "credential-rotation",
+    "tier": "extended"
+  },
+  "RB-022": {
+    "family": "credential-rotation",
+    "tier": "extended"
+  },
+  "RB-023": {
+    "family": "cdn-origin",
+    "tier": "extended"
+  },
+  "RB-024": {
+    "family": "deploy-tooling",
+    "tier": "extended"
+  },
+  "RB-025": {
+    "family": "deploy-tooling",
+    "tier": "extended"
+  },
+  "RB-026": {
+    "family": "postmortem",
+    "tier": "extended"
+  },
+  "RB-027": {
+    "family": "postmortem",
+    "tier": "extended"
+  },
+  "RB-028": {
+    "family": "postmortem",
+    "tier": "extended"
+  },
+  "RB-029": {
+    "family": "postmortem",
+    "tier": "extended"
+  },
+  "RB-030": {
+    "family": "policy",
+    "tier": "extended"
+  },
+  "RB-031": {
+    "family": "policy",
+    "tier": "extended"
+  },
+  "RB-032": {
+    "family": "policy",
+    "tier": "extended"
+  },
+  "RB-033": {
+    "family": "policy",
+    "tier": "extended"
+  },
+  "RB-034": {
+    "family": "standalone",
+    "tier": "extended"
+  },
+  "RB-035": {
+    "family": "standalone",
+    "tier": "extended"
+  },
+  "RB-036": {
+    "family": "standalone",
+    "tier": "extended"
+  },
+  "RB-037": {
+    "family": "standalone",
+    "tier": "extended"
+  },
+  "RB-038": {
+    "family": "standalone",
+    "tier": "extended"
+  },
+  "RB-039": {
+    "family": "standalone",
+    "tier": "extended"
+  },
+  "RB-040": {
+    "family": "standalone",
+    "tier": "extended"
+  },
+  "RB-041": {
+    "family": "standalone",
+    "tier": "extended"
+  }
+}

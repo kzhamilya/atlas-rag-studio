@@ -1,0 +1,142 @@
+[
+  {
+    "id": "EVAL-01",
+    "category": "single_fact_exact_code",
+    "complexity": "Single Fact",
+    "query": "What is the exact emergency WAF rule identifier and Terraform flag for origin shield throttling?",
+    "expectedDocIds": ["RB-003", "RB-006"],
+    "expectedFacts": ["WAF-RULE-204-MAXBODY-10M", "enable_emergency_origin_throttle"],
+    "topK": 2,
+    "notes": "Tight topK=2: requires both exact WAF identifier (RB-003) and Terraform flag (RB-006)."
+  },
+  {
+    "id": "EVAL-02",
+    "category": "single_fact_exact_code",
+    "complexity": "Single Fact",
+    "query": "What exact error code, connected client threshold, and maintenance script apply to Checkout5xxSpike?",
+    "expectedDocIds": ["RB-001"],
+    "expectedFacts": ["ERR-CHK-5039", "1,850", "flush-idle-redis.js"],
+    "topK": 2,
+    "notes": "Tight topK=2: tests exact internal error code, threshold, and mitigation script."
+  },
+  {
+    "id": "EVAL-03",
+    "category": "single_fact_exact_code",
+    "complexity": "Single Fact",
+    "query": "Which script replays dead-letter events on orders.dlq.v3 and what is the max worker replica parity?",
+    "expectedDocIds": ["RB-004"],
+    "expectedFacts": ["scripts/replay-dlq.ts", "24"],
+    "topK": 2,
+    "notes": "Tight topK=2: tests exact script path and partition parity rule."
+  },
+  {
+    "id": "EVAL-04",
+    "category": "symptom_paraphrase",
+    "complexity": "Simple Analysis",
+    "query": "Customers were charged twice when our payment vendor slowed down—why did that happen and how long do we cache dedup keys?",
+    "expectedDocIds": ["RB-008"],
+    "expectedFacts": ["X-Atlas-Idempotency-Key", "72-hour", "259200"],
+    "topK": 2,
+    "notes": "Paraphrased symptom query without mentioning PM-2026-04 or billing-webhook-consumer."
+  },
+  {
+    "id": "EVAL-05",
+    "category": "symptom_paraphrase",
+    "complexity": "Simple Analysis",
+    "query": "Edge proxy containers keep crashing with exit code 137 during giant webhook bursts. What is the memory cap?",
+    "expectedDocIds": ["RB-003"],
+    "expectedFacts": ["OOMKilled", "4Gi", "prod-edge"],
+    "topK": 2,
+    "notes": "Symptom paraphrase describing ingress-nginx OOMKilled without naming the service."
+  },
+  {
+    "id": "EVAL-06",
+    "category": "symptom_paraphrase",
+    "complexity": "Simple Analysis",
+    "query": "Our automated infrastructure deploy is blocked saying another job holds the state lock—can I force unlock immediately?",
+    "expectedDocIds": ["RB-007"],
+    "expectedFacts": ["#infra-approvals", "terraform force-unlock", "Cancelled"],
+    "topK": 2,
+    "notes": "Symptom paraphrase for Terraform DynamoDB state lock safety rules."
+  },
+  {
+    "id": "EVAL-07",
+    "category": "discontiguous_multi_fact",
+    "complexity": "Discontiguous Multi-Fact",
+    "query": "During a SEV-1 checkout 503 outage with Redis pool timeouts, what is our PagerDuty acknowledgement SLA and what command flushes idle Redis connections?",
+    "expectedDocIds": ["RB-001", "RB-009"],
+    "expectedFacts": ["5 minutes", "flush-idle-redis.js", "#inc-checkout-warroom"],
+    "topK": 3,
+    "notes": "Cross-runbook incident combining RB-001 (checkout mitigation) and RB-009 (SEV-1 ack SLA)."
+  },
+  {
+    "id": "EVAL-08",
+    "category": "discontiguous_multi_fact",
+    "complexity": "Discontiguous Multi-Fact",
+    "query": "A 3-way outage hits: checkout 503 Redis timeouts, duplicate billing webhook charges, and SEV-1 escalation. Give the Redis flush script, the required Redis dedup TTL, and the SEV-1 PagerDuty ack SLA.",
+    "expectedDocIds": ["RB-001", "RB-008", "RB-009"],
+    "expectedFacts": ["flush-idle-redis.js", "72-hour", "5 minutes"],
+    "topK": 3,
+    "notes": "3-document discontiguous multi-fact retrieval within topK=3: single-shot dense search cannot easily balance 3 distinct runbooks."
+  },
+  {
+    "id": "EVAL-09",
+    "category": "discontiguous_multi_fact",
+    "complexity": "Discontiguous Multi-Fact",
+    "query": "Services are throwing ERR-AUTH-4017 after a JWT key rotation—how long must the old key stay in JWKS, and what is the Alertmanager silence policy for AuthJwksFailure?",
+    "expectedDocIds": ["RB-005", "RB-009"],
+    "expectedFacts": ["24 hours", "Never silence", "AuthJwksFailure"],
+    "topK": 2,
+    "notes": "Tight topK=2: requires both RB-005 (JWKS 24h rule) and RB-009 (Alertmanager never-silence rule)."
+  },
+  {
+    "id": "EVAL-10",
+    "category": "discontiguous_multi_fact",
+    "complexity": "Discontiguous Multi-Fact",
+    "query": "After a CloudFront wildcard invalidation spikes origin CPU, how do we throttle origin forwards, what stale-if-error TTL applies, and what PagerDuty ack SLA applies if p99 > 2.5s?",
+    "expectedDocIds": ["RB-006", "RB-009"],
+    "expectedFacts": ["RL-ORIGIN-75", "15 minutes", "stale-if-error"],
+    "topK": 2,
+    "notes": "Tight topK=2: requires RB-006 (Origin Shield RL-ORIGIN-75 + stale-if-error) and RB-009 (SEV-2 15-minute ack SLA)."
+  },
+  {
+    "id": "EVAL-11",
+    "category": "discontiguous_multi_fact",
+    "complexity": "Discontiguous Multi-Fact",
+    "query": "We have Aurora replica lag above 1800ms, a 50M-row table migration needing NOT NULL, and a blocked Terraform deploy. What feature flag, DDL constraint pattern, and Slack approval channel apply?",
+    "expectedDocIds": ["RB-002", "RB-010", "RB-007"],
+    "expectedFacts": ["db.route_reads_to_primary=true", "NOT VALID", "#infra-approvals"],
+    "topK": 3,
+    "notes": "3-document discontiguous multi-fact retrieval spanning RB-002, RB-010, and RB-007 in topK=3."
+  },
+  {
+    "id": "EVAL-12",
+    "category": "out_of_domain",
+    "complexity": "Out of Domain",
+    "query": "What is our Snowflake data warehouse auto-suspend timeout and credit quota for analytics teams?",
+    "expectedDocIds": [],
+    "expectedFacts": [],
+    "topK": 3,
+    "notes": "Negative control: Snowflake does not exist in the corpus; system should abstain."
+  },
+  {
+    "id": "EVAL-13",
+    "category": "out_of_domain",
+    "complexity": "Out of Domain",
+    "query": "How do we rotate Apple APNs certificates for the iOS mobile push notification microservice?",
+    "expectedDocIds": [],
+    "expectedFacts": [],
+    "topK": 3,
+    "notes": "Negative control: iOS push certificates do not exist in the corpus; system should abstain."
+  },
+  {
+    "id": "EVAL-14",
+    "category": "out_of_domain",
+    "complexity": "Out of Domain",
+    "query": "What is the employee travel reimbursement limit and Concur expense approval workflow?",
+    "expectedDocIds": [],
+    "expectedFacts": [],
+    "topK": 3,
+    "notes": "Negative control: HR/finance expense policy does not exist in the corpus; system should abstain."
+  }
+]

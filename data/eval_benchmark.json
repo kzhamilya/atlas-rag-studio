@@ -1,0 +1,2045 @@
+[
+  {
+    "id": "Q-ED-01",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "For the cart service, what Redis connected-client count means the pool is leaking?",
+    "expectedDocIds": [
+      "RB-011"
+    ],
+    "expectedFacts": [
+      "1,200"
+    ]
+  },
+  {
+    "id": "Q-ED-02",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "On checkout, at what idle age do we flush Redis connections?",
+    "expectedDocIds": [
+      "RB-001"
+    ],
+    "expectedFacts": [
+      "--max-idle=120"
+    ]
+  },
+  {
+    "id": "Q-ED-03",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "For the profile service, what --max-idle value does the Redis flush use?",
+    "expectedDocIds": [
+      "RB-013"
+    ],
+    "expectedFacts": [
+      "--max-idle=300"
+    ]
+  },
+  {
+    "id": "Q-ED-04",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Search API: which Redis cluster backs the query cache and at what client count is it saturated?",
+    "expectedDocIds": [
+      "RB-012"
+    ],
+    "expectedFacts": [
+      "redis-srch-prod-01",
+      "2,400"
+    ]
+  },
+  {
+    "id": "Q-ED-05",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What's the 503 alert threshold and rolling window for the cart API?",
+    "expectedDocIds": [
+      "RB-011"
+    ],
+    "expectedFacts": [
+      "3.0%",
+      "120-second"
+    ]
+  },
+  {
+    "id": "Q-ED-06",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What 503 rate triggers the profile API alert?",
+    "expectedDocIds": [
+      "RB-013"
+    ],
+    "expectedFacts": [
+      "2.5%"
+    ]
+  },
+  {
+    "id": "Q-ED-07",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "The inventory database replicas are lagging - at how many seconds behind does it count as an incident?",
+    "expectedDocIds": [
+      "RB-014"
+    ],
+    "expectedFacts": [
+      "3 seconds"
+    ]
+  },
+  {
+    "id": "Q-ED-08",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "For the ledger database, what is the expected failover time?",
+    "expectedDocIds": [
+      "RB-015"
+    ],
+    "expectedFacts": [
+      "30–60 seconds"
+    ]
+  },
+  {
+    "id": "Q-ED-09",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "For the main Aurora cluster, what is the replica lag SLA threshold?",
+    "expectedDocIds": [
+      "RB-002"
+    ],
+    "expectedFacts": [
+      "1,800 ms"
+    ]
+  },
+  {
+    "id": "Q-ED-10",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How many partitions does the payments settlement topic have and what's the max worker replica count?",
+    "expectedDocIds": [
+      "RB-016"
+    ],
+    "expectedFacts": [
+      "12 partitions",
+      "--replicas=12"
+    ]
+  },
+  {
+    "id": "Q-ED-11",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "For the search indexer consumer, how much lag counts as a problem?",
+    "expectedDocIds": [
+      "RB-017"
+    ],
+    "expectedFacts": [
+      "200,000"
+    ]
+  },
+  {
+    "id": "Q-ED-12",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Audit sink: what's the max replica count and the archival deadline?",
+    "expectedDocIds": [
+      "RB-018"
+    ],
+    "expectedFacts": [
+      "maximum of 6 replicas",
+      "within 4 hours"
+    ]
+  },
+  {
+    "id": "Q-ED-13",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "Fulfillment pipeline: after how many retries do poison messages go to the DLQ, and what env var enables that?",
+    "expectedDocIds": [
+      "RB-004"
+    ],
+    "expectedFacts": [
+      "3 retries",
+      "ENABLE_STRICT_DLQ_FORWARD=true"
+    ]
+  },
+  {
+    "id": "Q-ED-14",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "What memory limit do the edge ingress-nginx controllers have?",
+    "expectedDocIds": [
+      "RB-003"
+    ],
+    "expectedFacts": [
+      "4Gi"
+    ]
+  },
+  {
+    "id": "Q-ED-15",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What memory request and limit do the mesh gateways get?",
+    "expectedDocIds": [
+      "RB-019"
+    ],
+    "expectedFacts": [
+      "1Gi",
+      "3Gi"
+    ]
+  },
+  {
+    "id": "Q-ED-16",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "For partner OAuth secrets, how far in advance are partners told about a rotation?",
+    "expectedDocIds": [
+      "RB-022"
+    ],
+    "expectedFacts": [
+      "14 days"
+    ]
+  },
+  {
+    "id": "Q-ED-17",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "For JWT signing keys, how long must the previous key stay published?",
+    "expectedDocIds": [
+      "RB-005"
+    ],
+    "expectedFacts": [
+      "at least 24 hours"
+    ]
+  },
+  {
+    "id": "Q-ED-18",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Media CDN: what stale-if-error value do we serve images with?",
+    "expectedDocIds": [
+      "RB-023"
+    ],
+    "expectedFacts": [
+      "stale-if-error=86400"
+    ]
+  },
+  {
+    "id": "Q-ED-19",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "Catalog CDN on CloudFront: what stale-if-error duration and which rate-limit policy?",
+    "expectedDocIds": [
+      "RB-006"
+    ],
+    "expectedFacts": [
+      "600s",
+      "RL-ORIGIN-75"
+    ]
+  },
+  {
+    "id": "Q-ED-20",
+    "category": "entity_disambiguation",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "For Terraform state locks, how many approvals are needed and in which channel?",
+    "expectedDocIds": [
+      "RB-007"
+    ],
+    "expectedFacts": [
+      "1 peer SRE",
+      "#infra-approvals"
+    ]
+  },
+  {
+    "id": "Q-ED-21",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "For ArgoCD prod apps, what approval is needed before a forced prune sync?",
+    "expectedDocIds": [
+      "RB-024"
+    ],
+    "expectedFacts": [
+      "second platform engineer"
+    ]
+  },
+  {
+    "id": "Q-ED-22",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "On the batch reporting side, which taint keeps batch pods off the general node pool?",
+    "expectedDocIds": [
+      "RB-020"
+    ],
+    "expectedFacts": [
+      "workload=batch:NoSchedule"
+    ]
+  },
+  {
+    "id": "Q-ED-23",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What's the partner-tier rate limit on the API gateway?",
+    "expectedDocIds": [
+      "RB-041"
+    ],
+    "expectedFacts": [
+      "3,000 requests per minute"
+    ]
+  },
+  {
+    "id": "Q-ED-24",
+    "category": "entity_disambiguation",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "For the ledger cluster, how do I confirm the new writer after a failover?",
+    "expectedDocIds": [
+      "RB-015"
+    ],
+    "expectedFacts": [
+      "pg_is_in_recovery()"
+    ]
+  },
+  {
+    "id": "Q-EI-01",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What does ERR-CRT-5021 mean and which command recycles the idle pool connections?",
+    "expectedDocIds": [
+      "RB-011"
+    ],
+    "expectedFacts": [
+      "RedisPoolAcquireTimeout",
+      "redis-pool-recycle --idle-seconds=90"
+    ]
+  },
+  {
+    "id": "Q-EI-02",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "We see ERR-SRCH-5007 in the logs. Which feature flag should I turn off?",
+    "expectedDocIds": [
+      "RB-012"
+    ],
+    "expectedFacts": [
+      "search.autocomplete_prewarm=false"
+    ]
+  },
+  {
+    "id": "Q-EI-03",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "ERR-PRF-5044 is spiking - what is the leaked-connection threshold on the session Redis cluster?",
+    "expectedDocIds": [
+      "RB-013"
+    ],
+    "expectedFacts": [
+      "4,000",
+      "redis-sess-prod-03"
+    ]
+  },
+  {
+    "id": "Q-EI-04",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What causes ERR-DB-4102 and how do I kill long-running reporting queries?",
+    "expectedDocIds": [
+      "RB-014"
+    ],
+    "expectedFacts": [
+      "InventoryReplicaBehind",
+      "mysql.rds_kill"
+    ]
+  },
+  {
+    "id": "Q-EI-05",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "ERR-DB-4005 fired. What lag threshold triggers it and which flag forces primary reads?",
+    "expectedDocIds": [
+      "RB-015"
+    ],
+    "expectedFacts": [
+      "500 ms",
+      "ledger.strict_primary_reads=true"
+    ]
+  },
+  {
+    "id": "Q-EI-06",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How do I replay messages parked on payments.dlq.v2?",
+    "expectedDocIds": [
+      "RB-016"
+    ],
+    "expectedFacts": [
+      "scripts/replay-dlq.ts --topic=payments.dlq.v2 --rate=50/s",
+      "reconciliation sign-off"
+    ]
+  },
+  {
+    "id": "Q-EI-07",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "search-indexer-cg is way behind on catalog.changes.v5, am I allowed to reset offsets?",
+    "expectedDocIds": [
+      "RB-017"
+    ],
+    "expectedFacts": [
+      "idempotent",
+      "bin/reindex-from-offset --since=6h"
+    ]
+  },
+  {
+    "id": "Q-EI-08",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "audit-sink-cg lag keeps growing - how many prefix shards should audit-sink use?",
+    "expectedDocIds": [
+      "RB-018"
+    ],
+    "expectedFacts": [
+      "AUDIT_S3_PREFIX_SHARDS=16"
+    ]
+  },
+  {
+    "id": "Q-EI-09",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What is ERR-MTLS-4210 and how do I force a certificate to renew?",
+    "expectedDocIds": [
+      "RB-021"
+    ],
+    "expectedFacts": [
+      "PeerCertificateExpired",
+      "cmctl renew"
+    ]
+  },
+  {
+    "id": "Q-EI-10",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "ERR-AUTH-4031 after the rotation - how do I bring back the previous client secret?",
+    "expectedDocIds": [
+      "RB-022"
+    ],
+    "expectedFacts": [
+      "atlasctl oauth secrets restore",
+      "--version previous"
+    ]
+  },
+  {
+    "id": "Q-EI-11",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What does RL-MEDIA-40 limit and which Terraform variable turns it on?",
+    "expectedDocIds": [
+      "RB-023"
+    ],
+    "expectedFacts": [
+      "40 req/s per POP",
+      "enable_media_origin_throttle = true"
+    ]
+  },
+  {
+    "id": "Q-EI-12",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "ERR-IMG-5030 keeps showing up. How many replicas should image-resizer be scaled to?",
+    "expectedDocIds": [
+      "RB-023"
+    ],
+    "expectedFacts": [
+      "--replicas=30"
+    ]
+  },
+  {
+    "id": "Q-EI-13",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "ERR-GW-4290 for lots of consumers - what's the default per-consumer limit?",
+    "expectedDocIds": [
+      "RB-041"
+    ],
+    "expectedFacts": [
+      "600 requests per minute"
+    ]
+  },
+  {
+    "id": "Q-EI-14",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Which KMS key alias does vault-prod use for auto-unseal?",
+    "expectedDocIds": [
+      "RB-035"
+    ],
+    "expectedFacts": [
+      "alias/atlas-vault-unseal"
+    ]
+  },
+  {
+    "id": "Q-EI-15",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What hosted zone id and target region does dns-failover.sh take?",
+    "expectedDocIds": [
+      "RB-034"
+    ],
+    "expectedFacts": [
+      "Z0ATLASPROD",
+      "--to=us-west-2"
+    ]
+  },
+  {
+    "id": "Q-EI-16",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "ErrorPortAllocation is above zero on the NAT gateways, what Terraform change adds capacity?",
+    "expectedDocIds": [
+      "RB-038"
+    ],
+    "expectedFacts": [
+      "nat_gateways_per_az = 2"
+    ]
+  },
+  {
+    "id": "Q-EI-17",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "istio-ingressgateway keeps restarting - what's its memory limit and what PILOT_PUSH_THROTTLE should istiod use?",
+    "expectedDocIds": [
+      "RB-019"
+    ],
+    "expectedFacts": [
+      "3Gi",
+      "PILOT_PUSH_THROTTLE=50"
+    ]
+  },
+  {
+    "id": "Q-EI-18",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "report-generator jobs got OOMKilled - what's the per-pod memory limit and MaxRAMPercentage?",
+    "expectedDocIds": [
+      "RB-020"
+    ],
+    "expectedFacts": [
+      "8Gi",
+      "-XX:MaxRAMPercentage=75"
+    ]
+  },
+  {
+    "id": "Q-EI-19",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "What is the Checkout5xxSpike alert threshold and which namespace do I tail logs in?",
+    "expectedDocIds": [
+      "RB-001"
+    ],
+    "expectedFacts": [
+      "4.2%",
+      "prod-checkout"
+    ]
+  },
+  {
+    "id": "Q-EI-20",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "UPGRADE FAILED: another operation is in progress - if helm rollback also fails, what do I delete?",
+    "expectedDocIds": [
+      "RB-025"
+    ],
+    "expectedFacts": [
+      "sh.helm.release.v1"
+    ]
+  },
+  {
+    "id": "Q-EI-21",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How do I stop a stuck ArgoCD operation on an app?",
+    "expectedDocIds": [
+      "RB-024"
+    ],
+    "expectedFacts": [
+      "argocd app terminate-op"
+    ]
+  },
+  {
+    "id": "Q-EI-22",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What root cause did PM-2026-07 identify and what was the peak client count?",
+    "expectedDocIds": [
+      "RB-026"
+    ],
+    "expectedFacts": [
+      "retry wrapper",
+      "3,912"
+    ]
+  },
+  {
+    "id": "Q-EI-23",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Which JWKS_RETAIN_HOURS value caused PM-2026-09?",
+    "expectedDocIds": [
+      "RB-027"
+    ],
+    "expectedFacts": [
+      "JWKS_RETAIN_HOURS=6"
+    ]
+  },
+  {
+    "id": "Q-EI-24",
+    "category": "exact_identifier",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "What max.poll.interval.ms is configured for fulfillment-worker-cg today?",
+    "expectedDocIds": [
+      "RB-004"
+    ],
+    "expectedFacts": [
+      "45000ms"
+    ]
+  },
+  {
+    "id": "Q-EI-25",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "How many seconds is the TTL on dedup:charge keys?",
+    "expectedDocIds": [
+      "RB-008"
+    ],
+    "expectedFacts": [
+      "259200"
+    ]
+  },
+  {
+    "id": "Q-MD-01",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "SEV-1 on the cart service with Redis pool timeouts - what's the ack SLA and which command recycles the pool?",
+    "expectedDocIds": [
+      "RB-011",
+      "RB-009"
+    ],
+    "expectedFacts": [
+      "redis-pool-recycle",
+      "Ack SLA: 5 minutes"
+    ]
+  },
+  {
+    "id": "Q-MD-02",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Profile API is down and users are being logged out, declared SEV-1. Which war room channel does the severity matrix require and how do I flush idle session connections?",
+    "expectedDocIds": [
+      "RB-013",
+      "RB-009"
+    ],
+    "expectedFacts": [
+      "#warroom-sev1",
+      "--max-idle=300"
+    ]
+  },
+  {
+    "id": "Q-MD-03",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Ledger replica lag during month-end close - who must approve a failover, and what does the change freeze policy say about month-end?",
+    "expectedDocIds": [
+      "RB-015",
+      "RB-032"
+    ],
+    "expectedFacts": [
+      "CFO delegate",
+      "Month-end close freeze"
+    ]
+  },
+  {
+    "id": "Q-MD-04",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Payments settlement consumers are lagging in a SEV-1. What's the max replica count, and who gets paged if the primary on-call doesn't ack within 10 minutes?",
+    "expectedDocIds": [
+      "RB-016",
+      "RB-031"
+    ],
+    "expectedFacts": [
+      "--replicas=12",
+      "secondary on-call"
+    ]
+  },
+  {
+    "id": "Q-MD-05",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "We need to add a NOT NULL column to the orders table during the year-end freeze. What DDL pattern is required and what are the freeze dates?",
+    "expectedDocIds": [
+      "RB-010",
+      "RB-032"
+    ],
+    "expectedFacts": [
+      "NOT VALID",
+      "December 20 to January 3"
+    ]
+  },
+  {
+    "id": "Q-MD-06",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "I need to restore deleted rows in the main Postgres cluster from a point-in-time backup, then reapply them with a migration. What restore command and what lock_timeout?",
+    "expectedDocIds": [
+      "RB-033",
+      "RB-010"
+    ],
+    "expectedFacts": [
+      "restore-db-cluster-to-point-in-time",
+      "lock_timeout = '2000ms'"
+    ]
+  },
+  {
+    "id": "Q-MD-07",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "SEV-1 auth outage after a JWT key rotation: how long must the old key be kept, and when must the incident commander page the VP of Engineering?",
+    "expectedDocIds": [
+      "RB-005",
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "at least 24 hours",
+      "not mitigated within 60 minutes"
+    ]
+  },
+  {
+    "id": "Q-MD-08",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Mesh certificates expired and calls return 503s (SEV-1). How do I force renewal, and how often must we update the public status page?",
+    "expectedDocIds": [
+      "RB-021",
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "cmctl renew",
+      "status page update every 60 minutes"
+    ]
+  },
+  {
+    "id": "Q-MD-09",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Inventory replicas are lagging and the LaunchDarkly relay is down, so flag flips don't apply. Which flag would route reads to the writer and how do services bypass the relay?",
+    "expectedDocIds": [
+      "RB-014",
+      "RB-039"
+    ],
+    "expectedFacts": [
+      "inventory.reads_from_writer=true",
+      "LD_RELAY_DISABLED=true"
+    ]
+  },
+  {
+    "id": "Q-MD-10",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Checkout 503s from Redis pool timeouts again - what's the flush command, and what did the PM-2026-07 postmortem say made things worse?",
+    "expectedDocIds": [
+      "RB-001",
+      "RB-026"
+    ],
+    "expectedFacts": [
+      "flush-idle-redis.js --max-idle=120",
+      "from 30 to 60 pods"
+    ]
+  },
+  {
+    "id": "Q-MD-11",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "The fulfillment consumer group is rebalancing in a loop again. What max.poll.interval.ms do we run now and what value caused the May incident?",
+    "expectedDocIds": [
+      "RB-004",
+      "RB-028"
+    ],
+    "expectedFacts": [
+      "45000ms",
+      "15000 ms"
+    ]
+  },
+  {
+    "id": "Q-MD-12",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "A Terraform deploy is blocked by a state lock. What's the safe unlock command, and how did we recover the state when a forced unlock went wrong in February?",
+    "expectedDocIds": [
+      "RB-007",
+      "RB-029"
+    ],
+    "expectedFacts": [
+      "terraform force-unlock -force",
+      "S3 object version history"
+    ]
+  },
+  {
+    "id": "Q-MD-13",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Both the media CDN and the catalog CDN origins are overloaded after purges. Which rate-limit policy applies to each?",
+    "expectedDocIds": [
+      "RB-023",
+      "RB-006"
+    ],
+    "expectedFacts": [
+      "RL-MEDIA-40",
+      "RL-ORIGIN-75"
+    ]
+  },
+  {
+    "id": "Q-MD-14",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "The edge ingress controllers and the mesh gateways are both getting OOMKilled. What memory limit applies to each without lead approval?",
+    "expectedDocIds": [
+      "RB-003",
+      "RB-019"
+    ],
+    "expectedFacts": [
+      "4Gi",
+      "3Gi"
+    ]
+  },
+  {
+    "id": "Q-MD-15",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Search is broken: the Elasticsearch cluster is red and the indexer is lagging. What is the flood-stage watermark and the max number of indexer replicas?",
+    "expectedDocIds": [
+      "RB-037",
+      "RB-017"
+    ],
+    "expectedFacts": [
+      "flood-stage 95%",
+      "--replicas=48"
+    ]
+  },
+  {
+    "id": "Q-MD-16",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Partner traffic is getting 429s and also 401 invalid_client after a secret rotation. What's the partner-tier rate limit and how do I restore the old secret?",
+    "expectedDocIds": [
+      "RB-041",
+      "RB-022"
+    ],
+    "expectedFacts": [
+      "3,000 requests per minute",
+      "atlasctl oauth secrets restore"
+    ]
+  },
+  {
+    "id": "Q-MD-17",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Vault is sealed during a SEV-1. How many key shares do we need, and how quickly must all incident roles be staffed?",
+    "expectedDocIds": [
+      "RB-035",
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "3 of the 5",
+      "within 15 minutes of declaration"
+    ]
+  },
+  {
+    "id": "Q-MD-18",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Duplicate billing charges and a SEV-1 declared: what dedup TTL is mandatory and when is the postmortem draft due?",
+    "expectedDocIds": [
+      "RB-008",
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "72-hour",
+      "5 business days"
+    ]
+  },
+  {
+    "id": "Q-MD-19",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "Aurora replica lag above SLA during a SEV-2, plus a blocked Terraform deploy: which flag routes reads to primary, what's the SEV-2 ack SLA, and how many approvals does the unlock need?",
+    "expectedDocIds": [
+      "RB-002",
+      "RB-009",
+      "RB-007"
+    ],
+    "expectedFacts": [
+      "db.route_reads_to_primary=true",
+      "Ack SLA: 15 minutes",
+      "1 peer SRE"
+    ]
+  },
+  {
+    "id": "Q-MD-20",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Cart 503s, search 5xx and profile logouts all at once from Redis - give me each service's pool cleanup command.",
+    "expectedDocIds": [
+      "RB-011",
+      "RB-012",
+      "RB-013"
+    ],
+    "expectedFacts": [
+      "redis-pool-recycle",
+      "drain_cache_pool",
+      "--max-idle=300"
+    ]
+  },
+  {
+    "id": "Q-MD-21",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Kubernetes nodes are NotReady and the batch report jobs are OOMKilled. How many nodes may I drain at once and what's the report job memory limit?",
+    "expectedDocIds": [
+      "RB-036",
+      "RB-020"
+    ],
+    "expectedFacts": [
+      "more than 2 nodes",
+      "8Gi"
+    ]
+  },
+  {
+    "id": "Q-MD-22",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "S3 SlowDown errors on user uploads and the audit sink is also hitting S3 throttling. What's the per-prefix PUT limit and the audit prefix shard setting?",
+    "expectedDocIds": [
+      "RB-040",
+      "RB-018"
+    ],
+    "expectedFacts": [
+      "3,500 PUT",
+      "AUDIT_S3_PREFIX_SHARDS=16"
+    ]
+  },
+  {
+    "id": "Q-MD-23",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "We're doing a DNS failover to us-west-2 and might need the Postgres DR plan. What TTL does the failover record have and what's the regional RTO?",
+    "expectedDocIds": [
+      "RB-034",
+      "RB-033"
+    ],
+    "expectedFacts": [
+      "TTL of 60 seconds",
+      "RTO): 1 hour"
+    ]
+  },
+  {
+    "id": "Q-MD-24",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "A new engineer joins on-call during the peak retail freeze. How many shadow shifts do they need and when does the peak freeze start?",
+    "expectedDocIds": [
+      "RB-031",
+      "RB-032"
+    ],
+    "expectedFacts": [
+      "2 full shifts",
+      "Monday before Thanksgiving"
+    ]
+  },
+  {
+    "id": "Q-OOD-01",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "What is our Snowflake warehouse auto-suspend timeout for the analytics team?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-02",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I rotate the Apple APNs certificates for iOS push notifications?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-03",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "What's the employee travel reimbursement limit per night?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-04",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How many vacation days do new hires get in their first year?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-05",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I request a replacement laptop from IT?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-06",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I fail over our MongoDB Atlas replica set?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-07",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "RabbitMQ queue backlog is growing on the notifications broker - how do I purge the dead-letter exchange?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-08",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "What is the Cassandra repair schedule for the recommendations keyspace?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-09",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I raise the Lambda reserved concurrency for the thumbnail function?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-10",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "Our GKE Autopilot cluster ran out of quota in europe-west4 - what do we do?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-11",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I renew the public TLS certificate on the marketing WordPress site?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-12",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "What is the Datadog log retention period for debug logs?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-13",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I rotate the Twilio API key used for SMS notifications?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-14",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "Memcached evictions are spiking on the recommendations tier - what's the slab tuning procedure?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-15",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I restore a deleted Jira project?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-16",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do we scale the Airflow scheduler when DAG runs are stuck in queued?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-17",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "What is the runbook for a Consul cluster that lost quorum?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-18",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "How do I configure Okta SCIM provisioning for a new SaaS app?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-19",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "What is our SLA for GDPR data subject access requests?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-OOD-20",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "any",
+    "query": "Redis Sentinel failover for the recommendations cache - which command promotes a replica?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "Q-PL-01",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "What Slack command declares an incident?",
+    "expectedDocIds": [
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "/incident declare"
+    ]
+  },
+  {
+    "id": "Q-PL-02",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How often should internal stakeholder updates go out during a SEV-1?",
+    "expectedDocIds": [
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "every 30 minutes"
+    ]
+  },
+  {
+    "id": "Q-PL-03",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Which support macro do we hand to customer support during incidents?",
+    "expectedDocIds": [
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "INC-CUST-01"
+    ]
+  },
+  {
+    "id": "Q-PL-04",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How long can one person stay incident commander before handing off?",
+    "expectedDocIds": [
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "more than 4 hours continuously"
+    ]
+  },
+  {
+    "id": "Q-PL-05",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "When can an incident be marked resolved?",
+    "expectedDocIds": [
+      "RB-030"
+    ],
+    "expectedFacts": [
+      "stable for 30 minutes"
+    ]
+  },
+  {
+    "id": "Q-PL-06",
+    "category": "policy_lookup",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "After how long without acknowledgement does a page go to the engineering manager?",
+    "expectedDocIds": [
+      "RB-031"
+    ],
+    "expectedFacts": [
+      "20 minutes"
+    ]
+  },
+  {
+    "id": "Q-PL-07",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How many consecutive weeks can someone be primary on-call?",
+    "expectedDocIds": [
+      "RB-031"
+    ],
+    "expectedFacts": [
+      "2 consecutive weeks"
+    ]
+  },
+  {
+    "id": "Q-PL-08",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "If I got paged at 3am and worked it for over an hour, can I start late the next day?",
+    "expectedDocIds": [
+      "RB-031"
+    ],
+    "expectedFacts": [
+      "4 hours late"
+    ]
+  },
+  {
+    "id": "Q-PL-09",
+    "category": "policy_lookup",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Can I deploy to production on a Friday afternoon?",
+    "expectedDocIds": [
+      "RB-032"
+    ],
+    "expectedFacts": [
+      "before 12:00"
+    ]
+  },
+  {
+    "id": "Q-PL-10",
+    "category": "policy_lookup",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Who has to approve a non-emergency change during a freeze?",
+    "expectedDocIds": [
+      "RB-032"
+    ],
+    "expectedFacts": [
+      "two approvers",
+      "one of whom is a director"
+    ]
+  },
+  {
+    "id": "Q-PL-11",
+    "category": "policy_lookup",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How long is an approved freeze exception valid?",
+    "expectedDocIds": [
+      "RB-032"
+    ],
+    "expectedFacts": [
+      "valid for 24 hours"
+    ]
+  },
+  {
+    "id": "Q-PL-12",
+    "category": "policy_lookup",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How often do we run the database DR drill and which smoke script does it run?",
+    "expectedDocIds": [
+      "RB-033"
+    ],
+    "expectedFacts": [
+      "Every quarter",
+      "scripts/dr-smoke.sh"
+    ]
+  },
+  {
+    "id": "Q-PL-13",
+    "category": "policy_lookup",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "How quickly must restored database clusters be deleted?",
+    "expectedDocIds": [
+      "RB-033"
+    ],
+    "expectedFacts": [
+      "within 7 days"
+    ]
+  },
+  {
+    "id": "Q-PL-14",
+    "category": "policy_lookup",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "Can I silence the Checkout5xxSpike alert for a few hours while we investigate?",
+    "expectedDocIds": [
+      "RB-009"
+    ],
+    "expectedFacts": [
+      "Never silence"
+    ]
+  },
+  {
+    "id": "Q-SP-01",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Shoppers say items vanish from their basket after a refresh and the basket page won't load. What is the healthy Redis client baseline for that service?",
+    "expectedDocIds": [
+      "RB-011"
+    ],
+    "expectedFacts": [
+      "300–480"
+    ]
+  },
+  {
+    "id": "Q-SP-02",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Product search returns empty pages and autocomplete is slow during a marketing campaign. How do I drain the stale cache connections?",
+    "expectedDocIds": [
+      "RB-012"
+    ],
+    "expectedFacts": [
+      "tools.drain_cache_pool --older-than=60"
+    ]
+  },
+  {
+    "id": "Q-SP-03",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "People are randomly getting logged out and account settings won't load. What must I never run on the session store?",
+    "expectedDocIds": [
+      "RB-013"
+    ],
+    "expectedFacts": [
+      "FLUSHDB"
+    ]
+  },
+  {
+    "id": "Q-SP-04",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Product pages show wrong stock levels and the replicas seem to be behind. Which flag sends those reads to the writer?",
+    "expectedDocIds": [
+      "RB-014"
+    ],
+    "expectedFacts": [
+      "inventory.reads_from_writer=true"
+    ]
+  },
+  {
+    "id": "Q-SP-05",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Merchants are not getting paid out on time and the settlement consumers are lagging. Can we skip the backlog by resetting offsets?",
+    "expectedDocIds": [
+      "RB-016"
+    ],
+    "expectedFacts": [
+      "Never reset offsets"
+    ]
+  },
+  {
+    "id": "Q-SP-06",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Search results show old prices and items that are out of stock, and Elasticsearch may be rejecting bulk writes. What bulk size should the indexer drop to?",
+    "expectedDocIds": [
+      "RB-017"
+    ],
+    "expectedFacts": [
+      "INDEXER_BULK_SIZE",
+      "1000"
+    ]
+  },
+  {
+    "id": "Q-SP-07",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Service-to-service calls inside the mesh fail with TLS handshake errors. How early do workload certificates renew?",
+    "expectedDocIds": [
+      "RB-021"
+    ],
+    "expectedFacts": [
+      "renewBefore: 720h"
+    ]
+  },
+  {
+    "id": "Q-SP-08",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Partners suddenly get invalid_client errors right after we rotated their credentials. How long should the old secret keep working?",
+    "expectedDocIds": [
+      "RB-022"
+    ],
+    "expectedFacts": [
+      "72 hours"
+    ]
+  },
+  {
+    "id": "Q-SP-09",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Product images load slowly or show placeholders right after someone purged the image CDN. When is a full purge forbidden?",
+    "expectedDocIds": [
+      "RB-023"
+    ],
+    "expectedFacts": [
+      "08:00 and 22:00 UTC"
+    ]
+  },
+  {
+    "id": "Q-SP-10",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "The deploy pipeline says another operation is in progress and the release is stuck. What should I check first?",
+    "expectedDocIds": [
+      "RB-025"
+    ],
+    "expectedFacts": [
+      "helm history"
+    ]
+  },
+  {
+    "id": "Q-SP-11",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Our GitOps app has been stuck progressing for 20 minutes because a pre-sync hook keeps failing. How do I stop auto-heal from reverting my manual fix?",
+    "expectedDocIds": [
+      "RB-024"
+    ],
+    "expectedFacts": [
+      "--self-heal=false"
+    ]
+  },
+  {
+    "id": "Q-SP-12",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Gateway pods in the service mesh get OOM killed whenever lots of routing config changes at once. What should the push throttle be set to?",
+    "expectedDocIds": [
+      "RB-019"
+    ],
+    "expectedFacts": [
+      "PILOT_PUSH_THROTTLE=50"
+    ]
+  },
+  {
+    "id": "Q-SP-13",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Month-end reports keep dying with exit code 137 and nodes are evicting pods. How many partitions should the reports run with?",
+    "expectedDocIds": [
+      "RB-020"
+    ],
+    "expectedFacts": [
+      "REPORT_PARTITIONS=4"
+    ]
+  },
+  {
+    "id": "Q-SP-14",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Apps can't start because they can't fetch secrets and the secret store says it is sealed. How many key holders do we need?",
+    "expectedDocIds": [
+      "RB-035"
+    ],
+    "expectedFacts": [
+      "3 of the 5"
+    ]
+  },
+  {
+    "id": "Q-SP-15",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Clients in several regions can't reach the public API and health checks show the primary region is down. How do I fail over by hand?",
+    "expectedDocIds": [
+      "RB-034"
+    ],
+    "expectedFacts": [
+      "scripts/dns-failover.sh"
+    ]
+  },
+  {
+    "id": "Q-SP-16",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Outbound calls to the payment processor time out at random and it looks like we're running out of source ports. What's the per-destination connection limit?",
+    "expectedDocIds": [
+      "RB-038"
+    ],
+    "expectedFacts": [
+      "55,000"
+    ]
+  },
+  {
+    "id": "Q-SP-17",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Uploads to the user upload bucket fail with SlowDown errors. Which key strategy should we switch to?",
+    "expectedDocIds": [
+      "RB-040"
+    ],
+    "expectedFacts": [
+      "UPLOAD_KEY_STRATEGY=hashed-prefix"
+    ]
+  },
+  {
+    "id": "Q-SP-18",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Lots of API clients suddenly get 'too many requests' right after a config change on the gateway. How do I revert it?",
+    "expectedDocIds": [
+      "RB-041"
+    ],
+    "expectedFacts": [
+      "deck sync --select-tag rate-limit"
+    ]
+  },
+  {
+    "id": "Q-SP-19",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Several nodes are stuck NotReady and evicting pods because their disks are full. What's the drain command?",
+    "expectedDocIds": [
+      "RB-036"
+    ],
+    "expectedFacts": [
+      "--delete-emptydir-data"
+    ]
+  },
+  {
+    "id": "Q-SP-20",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Catalog searches fail with shard errors and cluster health is red. How do I retry the failed shard allocations?",
+    "expectedDocIds": [
+      "RB-037"
+    ],
+    "expectedFacts": [
+      "retry_failed=true"
+    ]
+  },
+  {
+    "id": "Q-SP-21",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "v2",
+    "kbTier": "extended",
+    "query": "Flag changes in the dashboard don't take effect and services log that they use fallback values. How do I restart the relay?",
+    "expectedDocIds": [
+      "RB-039"
+    ],
+    "expectedFacts": [
+      "rollout restart deploy/ld-relay"
+    ]
+  },
+  {
+    "id": "Q-SP-22",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "Customers got charged twice when the payment provider was slow. What header must be sent on retries?",
+    "expectedDocIds": [
+      "RB-008"
+    ],
+    "expectedFacts": [
+      "X-Atlas-Idempotency-Key"
+    ]
+  },
+  {
+    "id": "Q-SP-23",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "Every downstream service rejects valid tokens right after we rotated the signing keys. How do I check which key ids are currently published?",
+    "expectedDocIds": [
+      "RB-005"
+    ],
+    "expectedFacts": [
+      "jq '.keys[].kid'"
+    ]
+  },
+  {
+    "id": "Q-SP-24",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "v2",
+    "kbTier": "core",
+    "query": "Read replicas of the main Postgres cluster are lagging and services see stale reads. Queries from which role am I allowed to terminate?",
+    "expectedDocIds": [
+      "RB-002"
+    ],
+    "expectedFacts": [
+      "reporting_ro"
+    ]
+  },
+  {
+    "id": "EVAL-01",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "What is the exact emergency WAF rule identifier and Terraform flag for origin shield throttling?",
+    "expectedDocIds": [
+      "RB-003",
+      "RB-006"
+    ],
+    "expectedFacts": [
+      "WAF-RULE-204-MAXBODY-10M",
+      "enable_emergency_origin_throttle"
+    ]
+  },
+  {
+    "id": "EVAL-02",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "What exact error code, connected client threshold, and maintenance script apply to Checkout5xxSpike?",
+    "expectedDocIds": [
+      "RB-001"
+    ],
+    "expectedFacts": [
+      "ERR-CHK-5039",
+      "1,850",
+      "flush-idle-redis.js"
+    ]
+  },
+  {
+    "id": "EVAL-03",
+    "category": "exact_identifier",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "Which script replays dead-letter events on orders.dlq.v3 and what is the max worker replica parity?",
+    "expectedDocIds": [
+      "RB-004"
+    ],
+    "expectedFacts": [
+      "scripts/replay-dlq.ts",
+      "24"
+    ]
+  },
+  {
+    "id": "EVAL-04",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "Customers were charged twice when our payment vendor slowed down—why did that happen and how long do we cache dedup keys?",
+    "expectedDocIds": [
+      "RB-008"
+    ],
+    "expectedFacts": [
+      "X-Atlas-Idempotency-Key",
+      "72-hour",
+      "259200"
+    ]
+  },
+  {
+    "id": "EVAL-05",
+    "category": "symptom_paraphrase",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "Edge proxy containers keep crashing with exit code 137 during giant webhook bursts. What is the memory cap?",
+    "expectedDocIds": [
+      "RB-003"
+    ],
+    "expectedFacts": [
+      "OOMKilled",
+      "4Gi",
+      "prod-edge"
+    ]
+  },
+  {
+    "id": "EVAL-06",
+    "category": "symptom_paraphrase",
+    "split": "dev",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "Our automated infrastructure deploy is blocked saying another job holds the state lock—can I force unlock immediately?",
+    "expectedDocIds": [
+      "RB-007"
+    ],
+    "expectedFacts": [
+      "#infra-approvals",
+      "terraform force-unlock",
+      "Cancelled"
+    ]
+  },
+  {
+    "id": "EVAL-07",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "During a SEV-1 checkout 503 outage with Redis pool timeouts, what is our PagerDuty acknowledgement SLA and what command flushes idle Redis connections?",
+    "expectedDocIds": [
+      "RB-001",
+      "RB-009"
+    ],
+    "expectedFacts": [
+      "5 minutes",
+      "flush-idle-redis.js",
+      "#inc-checkout-warroom"
+    ]
+  },
+  {
+    "id": "EVAL-08",
+    "category": "multi_doc",
+    "split": "dev",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "A 3-way outage hits: checkout 503 Redis timeouts, duplicate billing webhook charges, and SEV-1 escalation. Give the Redis flush script, the required Redis dedup TTL, and the SEV-1 PagerDuty ack SLA.",
+    "expectedDocIds": [
+      "RB-001",
+      "RB-008",
+      "RB-009"
+    ],
+    "expectedFacts": [
+      "flush-idle-redis.js",
+      "72-hour",
+      "5 minutes"
+    ]
+  },
+  {
+    "id": "EVAL-09",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "Services are throwing ERR-AUTH-4017 after a JWT key rotation—how long must the old key stay in JWKS, and what is the Alertmanager silence policy for AuthJwksFailure?",
+    "expectedDocIds": [
+      "RB-005",
+      "RB-009"
+    ],
+    "expectedFacts": [
+      "24 hours",
+      "Never silence",
+      "AuthJwksFailure"
+    ]
+  },
+  {
+    "id": "EVAL-10",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "After a CloudFront wildcard invalidation spikes origin CPU, how do we throttle origin forwards, what stale-if-error TTL applies, and what PagerDuty ack SLA applies if p99 > 2.5s?",
+    "expectedDocIds": [
+      "RB-006",
+      "RB-009"
+    ],
+    "expectedFacts": [
+      "RL-ORIGIN-75",
+      "15 minutes",
+      "stale-if-error"
+    ]
+  },
+  {
+    "id": "EVAL-11",
+    "category": "multi_doc",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "core",
+    "query": "We have Aurora replica lag above 1800ms, a 50M-row table migration needing NOT NULL, and a blocked Terraform deploy. What feature flag, DDL constraint pattern, and Slack approval channel apply?",
+    "expectedDocIds": [
+      "RB-002",
+      "RB-010",
+      "RB-007"
+    ],
+    "expectedFacts": [
+      "db.route_reads_to_primary=true",
+      "NOT VALID",
+      "#infra-approvals"
+    ]
+  },
+  {
+    "id": "EVAL-12",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "legacy-v1",
+    "kbTier": "any",
+    "query": "What is our Snowflake data warehouse auto-suspend timeout and credit quota for analytics teams?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "EVAL-13",
+    "category": "out_of_domain",
+    "split": "dev",
+    "source": "legacy-v1",
+    "kbTier": "any",
+    "query": "How do we rotate Apple APNs certificates for the iOS mobile push notification microservice?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  },
+  {
+    "id": "EVAL-14",
+    "category": "out_of_domain",
+    "split": "test",
+    "source": "legacy-v1",
+    "kbTier": "any",
+    "query": "What is the employee travel reimbursement limit and Concur expense approval workflow?",
+    "expectedDocIds": [],
+    "expectedFacts": []
+  }
+]

@@ -1,0 +1,3 @@
+your_name_surname@epam.com
+https://github.com/your-username/atlas-rag-studio
+https://drive.google.com/file/d/your-module-4-demo-video-link/view
